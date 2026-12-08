@@ -58,15 +58,27 @@ const useIsAdminRoute = () => {
 //   the site is live.
 const useMaintenance = () => {
   const { pathname, search } = useLocation();
-  const [state, setState] = useState({ loaded: false, status: "live", config: null });
+  const [state, setState] = useState({ loaded: false, status: "live", config: null, peekValid: false });
+  const peekParam = new URLSearchParams(search).get("peek");
+  // A ?peek=<token> sneak-peek link grants a time-limited view of the site even
+  // while it's in "Binnenkort"/onderhoud. Persist the token so the session keeps
+  // working across SPA navigation and reloads without needing the URL param.
+  useEffect(() => {
+    if (peekParam) {
+      try { localStorage.setItem("pb_peek_token", peekParam); } catch { /* ignore */ }
+    }
+  }, [peekParam]);
   useEffect(() => {
     let alive = true;
     const fetchIt = async () => {
+      let token = null;
+      try { token = localStorage.getItem("pb_peek_token"); } catch { /* ignore */ }
+      const q = token ? `?peek=${encodeURIComponent(token)}` : "";
       try {
-        const r = await axios.get(`${API}/site/maintenance`);
-        if (alive) setState({ loaded: true, status: r.data?.site_status || "live", config: r.data });
+        const r = await axios.get(`${API}/site/maintenance${q}`);
+        if (alive) setState({ loaded: true, status: r.data?.site_status || "live", config: r.data, peekValid: !!r.data?.peek_valid });
       } catch {
-        if (alive) setState({ loaded: true, status: "live", config: null });
+        if (alive) setState({ loaded: true, status: "live", config: null, peekValid: false });
       }
     };
     fetchIt();
@@ -80,7 +92,7 @@ const useMaintenance = () => {
   if (previewParam === "maintenance" || previewParam === "coming_soon") {
     return { ...state, blocked: true, forceMode: previewParam };
   }
-  const blocked = state.status !== "live" && !isAdminRoute && !hasAdminToken;
+  const blocked = state.status !== "live" && !isAdminRoute && !hasAdminToken && !state.peekValid;
   return { ...state, blocked, forceMode: null };
 };
 

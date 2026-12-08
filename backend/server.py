@@ -12,6 +12,7 @@ from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict, EmailStr
 from typing import List, Optional, Dict, Any
 import uuid
+import secrets
 import base64
 import httpx
 import html as _html
@@ -117,6 +118,7 @@ from models import (  # noqa: E402
     ChatResponse,
     SiteSettings,
     SiteSettingsUpdate,
+    SneakPeekCreate,
     PortalRegistration,
     PortalRegistrationCreate,
     RegistrationReview,
@@ -952,7 +954,7 @@ async def update_deployment_vault(payload: Dict[str, Any], current=Depends(requi
     )
     return {"ok": True, "updated": len([k for k in updates if k in DEPLOYMENT_VAULT_KEYS])}
 @api_router.get("/site/maintenance")
-async def get_public_maintenance():
+async def get_public_maintenance(peek: Optional[str] = Query(None, max_length=128)):
     doc = await db.site_settings.find_one({"_id": "singleton"}, {"_id": 0}) or {}
     # Migrate legacy `maintenance_mode` bool into the new tri-state site_status.
     site_status = doc.get("site_status")
@@ -960,13 +962,86 @@ async def get_public_maintenance():
         site_status = "maintenance" if doc.get("maintenance_mode") else "live"
     if site_status not in ("live", "maintenance", "coming_soon"):
         site_status = "live"
+    # A valid, unexpired, non-revoked sneak-peek token lets a selected visitor
+    # through the public gate even while the site is "coming_soon"/"maintenance".
+    peek_valid = False
+    if peek:
+        tok = await db.sneak_peek_tokens.find_one({"_id": peek})
+        if tok:
+            revoked = bool(tok.get("revoked", False))
+            not_expired = (tok.get("expires_at") or "") >= datetime.now(timezone.utc).isoformat()
+            peek_valid = (not revoked) and not_expired
     return {
         "site_status": site_status,
         "site_status_lang": doc.get("site_status_lang") or "auto",
         "maintenance_bg_mode": doc.get("maintenance_bg_mode") or "dynamic",
         "maintenance_bg_url": doc.get("maintenance_bg_url") or "",
         "version": APP_VERSION,
+        "peek_valid": peek_valid,
     }
+
+
+# ---------------------------------------------------------------------------
+# Sneak-peek links — time-limited bypass of the public maintenance/coming-soon
+# gate. The admin generates a link valid for a chosen number of hours (1–48);
+# anyone opening it is treated as a "peek visitor" and can view the real site
+# even while it's officially "Binnenkort" or in onderhoud. Revocable & expiring.
+# ---------------------------------------------------------------------------
+SNEAK_PEEK_HOURS = sorted({1, 2, 4, 8, 16, 24, 48})
+
+
+@api_router.post("/admin/sneak-peek")
+async def create_sneak_peek(payload: SneakPeekCreate, current=Depends(require_admin)):
+    if payload.validity_hours not in SNEAK_PEEK_HOURS:
+        raise HTTPException(status_code=400, detail="validity_hours must be one of 1,2,4,8,16,24,48")
+    token = secrets.token_urlsafe(32)
+    created = datetime.now(timezone.utc)
+    expires = created + timedelta(hours=payload.validity_hours)
+    doc = {
+        "_id": token,
+        "created_at": created.isoformat(),
+        "expires_at": expires.isoformat(),
+        "validity_hours": payload.validity_hours,
+        "note": (payload.note or "").strip(),
+        "created_by": current.get("email"),
+        "revoked": False,
+    }
+    await db.sneak_peek_tokens.insert_one(doc)
+    front = (os.environ.get("FRONTEND_URL") or "").strip().rstrip("/")
+    return {
+        "token": token,
+        "url": f"{front}/?peek={token}" if front else None,
+        "created_at": doc["created_at"],
+        "expires_at": doc["expires_at"],
+        "validity_hours": payload.validity_hours,
+        "note": doc["note"],
+    }
+
+
+@api_router.get("/admin/sneak-peek")
+async def list_sneak_peeks(current=Depends(require_admin)):
+    now = datetime.now(timezone.utc).isoformat()
+    out = []
+    async for d in db.sneak_peek_tokens.find().sort("created_at", -1):
+        out.append({
+            "token": d["_id"],
+            "created_at": d.get("created_at"),
+            "expires_at": d.get("expires_at"),
+            "validity_hours": d.get("validity_hours"),
+            "note": d.get("note", ""),
+            "created_by": d.get("created_by"),
+            "revoked": bool(d.get("revoked", False)),
+            "expired": bool(d.get("revoked")) or (d.get("expires_at") or "") < now,
+        })
+    return out
+
+
+@api_router.delete("/admin/sneak-peek/{token}")
+async def revoke_sneak_peek(token: str, current=Depends(require_admin)):
+    res = await db.sneak_peek_tokens.update_one({"_id": token}, {"$set": {"revoked": True}})
+    if res.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Token not found")
+    return {"ok": True}
 
 
 # Public app version — read from backend .env APP_VERSION or fallback constant.

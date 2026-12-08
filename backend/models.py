@@ -255,6 +255,13 @@ class SiteSettingsUpdate(BaseModel):
     social_reddit: Optional[str] = Field(None, max_length=500)
 
 
+class SneakPeekCreate(BaseModel):
+    """Body for generating a time-limited sneak-peek link (bypasses the public
+    maintenance/coming-soon gate for a chosen number of hours)."""
+    validity_hours: int = Field(ge=1, le=48)
+    note: Optional[str] = Field(default="", max_length=120)
+
+
 class PortalRegistration(BaseModel):
     model_config = ConfigDict(extra="ignore")
 

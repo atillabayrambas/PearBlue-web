@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import axios from "axios";
 import { toast } from "sonner";
-import { Save, Plus, Trash2, ArrowUp, ArrowDown, CheckCircle2, Target, Sparkles, Upload, Loader2 } from "lucide-react";
+import { Save, Plus, Trash2, ArrowUp, ArrowDown, CheckCircle2, Target, Sparkles, Upload, Loader2, Clock, Copy } from "lucide-react";
 import { useAuth } from "../../auth/AuthContext";
 import { useLang } from "../../i18n/LanguageContext";
 import { API } from "./_shared";
@@ -29,6 +29,175 @@ const ToggleRow = ({ label, sub, checked, onChange, testid }) => (
     </div>
   </label>
 );
+
+// Time-limited sneak-peek links — bypass the public maintenance/coming-soon gate
+// for a chosen number of hours, so selected people can view the real site even
+// while it's officially "Binnenkort" or in onderhoud.
+const HOUR_OPTIONS = [1, 2, 4, 8, 16, 24, 48];
+
+const SneakPeekCard = () => {
+  const { authHeader } = useAuth();
+  const { lang } = useLang();
+  const en = lang === "en";
+  const [hours, setHours] = useState(24);
+  const [note, setNote] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [generated, setGenerated] = useState(null);
+  const [list, setList] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [revoking, setRevoking] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      const r = await axios.get(`${API}/admin/sneak-peek`, { headers: authHeader() });
+      setList(r.data || []);
+    } catch { toast.error(en ? "Could not load sneak-peek links" : "Kon sneak-peek-links niet laden"); }
+    finally { setLoading(false); }
+  }, [authHeader, en]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const generate = async () => {
+    setCreating(true); setGenerated(null);
+    try {
+      const r = await axios.post(`${API}/admin/sneak-peek`, { validity_hours: hours, note }, { headers: authHeader() });
+      const item = r.data;
+      setGenerated(item);
+      setList((prev) => [item, ...prev].filter(Boolean));
+      setNote("");
+      toast.success(en ? "Sneak-peek link generated" : "Sneak-peek-link aangemaakt");
+    } catch (e) {
+      toast.error(e?.response?.data?.detail || (en ? "Generation failed" : "Aanmaken mislukt"));
+    } finally { setCreating(false); }
+  };
+
+  const revoke = async (token) => {
+    setRevoking(token);
+    try {
+      await axios.delete(`${API}/admin/sneak-peek/${encodeURIComponent(token)}`, { headers: authHeader() });
+      setList((prev) => prev.map((t) => (t.token === token ? { ...t, revoked: true, expired: true } : t)));
+      setGenerated((g) => (g && g.token === token ? null : g));
+      toast.success(en ? "Link revoked" : "Link ingetrokken");
+    } catch { toast.error(en ? "Revoke failed" : "Intrekken mislukt"); }
+    finally { setRevoking(""); }
+  };
+
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const fullUrl = (item) => (item?.url ? item.url : `${origin}/?peek=${item?.token}`);
+
+  const fmtExpiry = (iso) => {
+    if (!iso) return "—";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "—";
+    return d.toLocaleString(undefined, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+  };
+
+  const copy = async (text) => {
+    try { await navigator.clipboard.writeText(text); toast.success(en ? "Link copied" : "Link gekopieerd"); }
+    catch { toast.error(en ? "Copy failed" : "Kopiëren mislukt"); }
+  };
+
+  return (
+    <div className="rounded-2xl surface-2 border border-app p-5" data-testid="cms-sneak-peek-card">
+      <div className="flex items-start justify-between gap-3 mb-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-muted-fg">Sneak-peek</p>
+          <p className="font-heading font-semibold text-strong text-lg mt-1">
+            {en ? "Time-limited preview link" : "Tijdgebonden voorvertoningslink"}
+          </p>
+        </div>
+        <span className="inline-flex items-center gap-1 rounded-full bg-pear-100 text-pear-700 dark:bg-pear-500/20 dark:text-pear-300 text-[10px] uppercase tracking-widest px-2.5 py-1 font-semibold">
+          <Clock className="h-3 w-3" /> {en ? "1–48h" : "1–48u"}
+        </span>
+      </div>
+      <p className="text-xs text-muted-fg mb-4 leading-relaxed">
+        {en
+          ? "Generate a link that lets someone view the real site even while it's set to Binnenkort or Onderhoud. It expires after the chosen hours — or revoke it anytime."
+          : "Genereer een link waarmee iemand de echte site kan bekijken, ook terwijl deze op Binnenkort of Onderhoud staat. De link vervalt na de gekozen uren — of trek hem op elk moment in."}
+      </p>
+
+      {/* Generate form */}
+      <div className="flex flex-wrap items-end gap-3">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-fg mb-2">{en ? "Valid for" : "Geldig voor"}</p>
+          <div className="inline-flex rounded-full border border-app p-1 surface-2" data-testid="cms-sneak-peek-hours">
+            {HOUR_OPTIONS.map((h) => (
+              <button key={h} type="button" onClick={() => setHours(h)}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-full transition ${hours === h ? "bg-pear-500 text-white shadow" : "text-muted-fg hover:text-strong"}`}
+                data-testid={`cms-sneak-peek-hour-${h}`}>
+                {h === 1 ? `1${en ? "h" : "u"}` : `${h}h`}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="flex-1 min-w-[160px]">
+          <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-fg mb-2">{en ? "Note (optional)" : "Notitie (optioneel)"}</p>
+          <input value={note} onChange={(e) => setNote(e.target.value)}
+            placeholder={en ? "e.g. client preview" : "bijv. klant preview"}
+            maxLength={120}
+            className="w-full rounded-xl surface-2 border border-transparent focus:border-pear-500 focus:ring-2 focus:ring-pear-500/20 px-4 py-2.5 text-sm outline-none text-strong"
+            data-testid="cms-sneak-peek-note" />
+        </div>
+        <button type="button" disabled={creating} onClick={generate}
+          className="inline-flex items-center gap-2 rounded-full bg-pear-600 text-white px-5 py-2.5 text-sm font-semibold shadow hover:bg-pear-500 transition disabled:opacity-60"
+          data-testid="cms-sneak-peek-generate">
+          {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+          {en ? "Generate link" : "Genereer link"}
+        </button>
+      </div>
+
+      {/* Newly generated link */}
+      {generated && (
+        <div className="mt-4 rounded-xl border border-emerald-400/40 bg-emerald-50 dark:bg-emerald-500/10 p-4" data-testid="cms-sneak-peek-generated">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 uppercase tracking-widest mb-1">{en ? "✔ Share this link" : "✔ Deel deze link"}</p>
+              <p className="text-xs text-emerald-700/80 dark:text-emerald-300/80 break-all font-mono">{fullUrl(generated)}</p>
+              <p className="text-[11px] text-emerald-700/70 dark:text-emerald-300/70 mt-1">{en ? "Expires" : "Vervalt"}: {fmtExpiry(generated.expires_at)}</p>
+            </div>
+            <button type="button" onClick={() => copy(fullUrl(generated))} className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-600 text-white px-4 py-2 text-xs font-semibold hover:bg-emerald-500 transition" data-testid="cms-sneak-peek-copy">
+              <Copy className="h-3.5 w-3.5" /> {en ? "Copy" : "Kopieer"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Existing links */}
+      {loading ? (
+        <p className="text-xs text-muted-fg mt-4">{en ? "Loading…" : "Laden…"}</p>
+      ) : list.length > 0 ? (
+        <div className="mt-4 space-y-2" data-testid="cms-sneak-peek-list">
+          {list.map((item) => (
+            <div key={item.token} className={`rounded-xl border border-app surface p-3 flex items-center justify-between gap-3 ${item.expired ? "opacity-60" : ""}`} data-testid="cms-sneak-peek-item">
+              <div className="min-w-0">
+                <p className="text-xs font-mono text-strong truncate">{fullUrl(item)}</p>
+                <p className="text-[11px] text-muted-fg mt-0.5">
+                  {item.note && <span className="font-semibold">{item.note}</span>}
+                  {item.note && " · "}
+                  {item.expired
+                    ? (item.revoked ? (en ? "Revoked" : "Ingetrokken") : (en ? "Expired" : "Verlopen"))
+                    : `${en ? "Valid until" : "Geldig tot"} ${fmtExpiry(item.expires_at)}`}
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button type="button" onClick={() => copy(fullUrl(item))} title={en ? "Copy link" : "Kopieer link"} className="p-2 rounded-full text-muted-fg hover:text-strong hover:bg-app transition" data-testid="cms-sneak-peek-item-copy">
+                  <Copy className="h-3.5 w-3.5" />
+                </button>
+                {!item.revoked && (
+                  <button type="button" disabled={revoking === item.token} onClick={() => revoke(item.token)} title={en ? "Revoke" : "Intrekken"} className="p-2 rounded-full text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition disabled:opacity-50" data-testid="cms-sneak-peek-item-revoke">
+                    {revoking === item.token ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="text-xs text-muted-fg mt-4">{en ? "No sneak-peek links yet." : "Nog geen sneak-peek-links."}</p>
+      )}
+    </div>
+  );
+};
 
 export const SettingsAdmin = () => {
   const { authHeader } = useAuth();
@@ -660,6 +829,9 @@ export const SettingsAdmin = () => {
               {en ? "Preview opens in a new tab without affecting live visitors." : "Voorvertoning opent in een nieuw tabblad zonder de live-bezoekers te beïnvloeden."}
             </p>
           </div>
+
+          {/* Sneak-peek links — time-limited bypass of the maintenance gate */}
+          <SneakPeekCard />
 
           {/* Zoho Books integration */}
           <ZohoBooksCard en={en} />
