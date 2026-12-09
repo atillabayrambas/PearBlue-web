@@ -49,6 +49,24 @@ const useIsAdminRoute = () => {
   return pathname.startsWith("/admin");
 };
 
+// Cache of the last known gate state, so we can fail-closed on boot. Without it,
+// a visitor sees the REAL site during the backend cold start (~90s on the Render
+// free plan) before the poll reveals the site is "Binnenkort"/maintenance — i.e.
+// the coming-soon page would leak. Only cached when the status is gated.
+const STATUS_CACHE_KEY = "pb_site_status";
+const readCachedStatus = () => {
+  try {
+    const raw = localStorage.getItem(STATUS_CACHE_KEY);
+    if (!raw) return null;
+    const { status } = JSON.parse(raw);
+    if (status === "maintenance" || status === "coming_soon") return status;
+  } catch { /* ignore */ }
+  return null;
+};
+const writeCachedStatus = (status) => {
+  try { localStorage.setItem(STATUS_CACHE_KEY, JSON.stringify({ status, t: Date.now() })); } catch { /* ignore */ }
+};
+
 // Public-facing maintenance / coming-soon gate.
 // - Polls /api/site/maintenance every 60s so mode changes flip live.
 // - NEVER blocks /admin/* or the Zoho OAuth callback (staff always work).
@@ -58,7 +76,14 @@ const useIsAdminRoute = () => {
 //   the site is live.
 const useMaintenance = () => {
   const { pathname, search } = useLocation();
-  const [state, setState] = useState({ loaded: false, status: "live", config: null, peekValid: false });
+  const [state, setState] = useState(() => {
+    // Fail-closed on boot: if we last knew the site was gated, show the splash
+    // immediately instead of leaking the real site during a backend cold start.
+    // The 60s poll corrects it the moment a fresh status arrives.
+    const cached = typeof window !== "undefined" ? readCachedStatus() : null;
+    if (cached) return { loaded: true, status: cached, config: null, peekValid: false };
+    return { loaded: false, status: "live", config: null, peekValid: false };
+  });
   const peekParam = new URLSearchParams(search).get("peek");
   // A ?peek=<token> sneak-peek link grants a time-limited view of the site even
   // while it's in "Binnenkort"/onderhoud. Persist the token so the session keeps
@@ -76,7 +101,12 @@ const useMaintenance = () => {
       const q = token ? `?peek=${encodeURIComponent(token)}` : "";
       try {
         const r = await axios.get(`${API}/site/maintenance${q}`);
-        if (alive) setState({ loaded: true, status: r.data?.site_status || "live", config: r.data, peekValid: !!r.data?.peek_valid });
+        if (alive) {
+          const freshStatus = r.data?.site_status || "live";
+          setState({ loaded: true, status: freshStatus, config: r.data, peekValid: !!r.data?.peek_valid });
+          if (freshStatus === "maintenance" || freshStatus === "coming_soon") writeCachedStatus(freshStatus);
+          else localStorage.removeItem(STATUS_CACHE_KEY);
+        }
       } catch {
         if (alive) setState({ loaded: true, status: "live", config: null, peekValid: false });
       }
