@@ -38,7 +38,7 @@ from cryptography.fernet import Fernet, InvalidToken
 
 # Single source of truth for the running app version. Displayed in footer, CMS
 # sidebar, changelog and the maintenance/coming-soon page. Bump on release.
-APP_VERSION = os.environ.get("APP_VERSION", "0.7.7-Beta")
+APP_VERSION = os.environ.get("APP_VERSION", "0.7.8-Beta")
 
 # Fernet cipher for encrypting integration secrets (Brevo API key, IMAP passwords)
 # Uses TOKEN_ENCRYPTION_KEY from env (already used by zoho_portal/stripe_payments)
@@ -2067,6 +2067,17 @@ async def public_changelog():
     v1.0 will be the official launch, dropping the -Beta suffix.
     """
     entries = [
+        {
+            "version": "0.7.8-Beta",
+            "date": "2026-12-09",
+            "type": "feature",
+            "highlights": [
+                "🔗 **Sneak-peek links** — in CMS → Site instellingen → Engineering-tab kun je nu een **tijdgebonden voorvertoningslink** genereren (geldig 1, 2, 4, 8, 16, 24 of 48 uur) waarmee iemand de echte site kan bekijken, ook terwijl deze op **Binnenkort of Onderhoud** staat. Bijvoorbeeld om een klant een sneak-peek te geven vóór de officiële lancering",
+                "⏱️ Elke link vervalt automatisch na de gekozen uren en is elk moment in te trekken. Beheerders zien alle actieve links (met vervaltijd en notitie) in de Engineering-tab en kunnen ze kopiëren of intrekken",
+                "🔀 Werkwijze: link = `/?peek=<token>`. Bezoekers met een geldige link passeren de maintenance-toegangspoort; zodra de status Live is is de poort gewoon open voor iedereen. Vervallen of ingetrokken tokens stoppen direct",
+                "🧪 Tests: `tests/test_sneak_peek.py` — auth-guard, geldige duur, publieke gate (`peek_valid`), lijst + intrekken + dubbele intrekking",
+            ],
+        },
         {
             "version": "0.7.7-Beta",
             "date": "2026-02-16",

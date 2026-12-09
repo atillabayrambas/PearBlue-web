@@ -1,3 +1,6 @@
+## v0.7.8-Beta (2026-12-09)
+- **Sneak-peek links** (`backend/tests/test_sneak_peek.py`) — time-limited bypass of maintenance/coming-soon gate. Backend: `POST|GET|DELETE /api/admin/sneak-peek` + `/api/site/maintenance?peek=` returns `peek_valid`. Frontend: Engineering-tab SneakPeekCard, App.js gate opens on valid token (`localStorage.pb_peek_token`). Deployed via commit 1400291; version bumped here.
+
 ## Iteration 8 Notes (Feb 2026)
 
 New features:
