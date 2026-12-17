@@ -52,7 +52,7 @@ const HOSTING_PLANS = [
     },
   },
   {
-    key: "domain", icon: Globe, accent: "amber",
+    key: "domain", icon: Globe, accent: "amber", payable: false,
     price: "€9,95", period: { nl: "/jaar", en: "/yr" }, note: { nl: "vanaf", en: "from" },
     title: { nl: "Domeinen", en: "Domains" },
     tagline: { nl: "Alle TLD's — van .nl tot .com en .io.", en: "All TLDs — from .nl to .com and .io." },
@@ -63,7 +63,19 @@ const HOSTING_PLANS = [
   },
 ];
 
-const HostingSection = ({ en }) => (
+const HostingSection = ({ en }) => {
+  const startCheckout = async (planKey) => {
+    const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
+    try {
+      const axios = (await import("axios")).default;
+      const r = await axios.post(`${API}/hosting/checkout`, { plan_key: planKey });
+      if (r.data?.checkout_url) window.location.href = r.data.checkout_url;
+      else toast.error(en ? "Could not start checkout" : "Checkout starten mislukt");
+    } catch (e) {
+      toast.error(e?.response?.data?.detail || (en ? "Checkout failed" : "Checkout mislukt"));
+    }
+  };
+  return (
   <section className="mt-12" data-testid="hosting-section">
     <p className="overline mb-2">{en ? "Hosting & domains · subscriptions" : "Hosting & domeinen · abonnementen"}</p>
     <H2>{en ? "Run your site — hosting, domain & mail" : "Draai je site — hosting, domein & e-mail"}</H2>
@@ -101,6 +113,11 @@ const HostingSection = ({ en }) => (
                 </li>
               ))}
             </ul>
+            {p.payable !== false && (
+              <button type="button" onClick={() => startCheckout(p.key)} className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-pear-600 text-white px-4 py-2 text-xs font-semibold hover:bg-pear-500 transition" data-testid={`hosting-buy-${p.key}`}>
+                {en ? "Pay now" : "Betaal nu"} <ArrowUpRight className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
         );
       })}
@@ -123,12 +140,13 @@ const HostingSection = ({ en }) => (
           </p>
         </div>
       </div>
-      <Link to="/contact" className="btn-primary inline-flex items-center gap-1.5" data-testid="hosting-bundle-cta">
-        {en ? "Get the bundle" : "Pak de bundel"} <ArrowUpRight className="h-4 w-4" />
+      <Link to="/contact" className="btn-primary inline-flex items-center gap-1.5" data-testid="hosting-bundle-buy" onClick={() => startCheckout("bundle")}>
+        {en ? "Get the bundle — pay" : "Pak de bundel — betaal"} <ArrowUpRight className="h-4 w-4" />
       </Link>
     </div>
   </section>
-);
+  );
+};
 
 const PriceRow = ({ item, lang }) => (
   <tr className="border-b border-app/40 last:border-0" data-testid={`price-row-${item.id}`}>
@@ -184,6 +202,17 @@ export default function PricingListPage() {
         </p>
 
         <HostingSection en={lang === "en"} />
+
+        {window.location.search.includes("payment=succes") && (
+          <div className="mt-4 rounded-2xl border border-emerald-300 bg-emerald-50/60 dark:bg-emerald-500/10 p-4 text-sm flex items-center gap-3" data-testid="hosting-paid-banner">
+            <Check className="h-5 w-5 text-emerald-600 shrink-0" />
+            <span>
+              {lang === "en"
+                ? "Payment received — we'll reach out to turn on your hosting."
+                : "Betaling ontvangen — we nemen contact op om je hosting live te zetten."}
+            </span>
+          </div>
+        )}
 
         <div className="mt-6 flex flex-wrap gap-3">
           <button onClick={() => setOpenCalc(true)} className="btn-primary" data-testid="pricing-open-calculator">

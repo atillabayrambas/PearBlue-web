@@ -1,3 +1,6 @@
+## v0.8.0-Beta (2026-12-09)
+- **Zelfservice hosting-betalingen** (géén offerte): `POST /api/hosting/checkout` + `GET /api/hosting/status/{session_id}` in stripe_payments.py; Stripe Checkout Session (mode=payment, iDEAL+card), `hosting_orders`-collectie, webhook markeert betaald. Frontend: "Betaal nu"-knoppen op Simple/Webhosting/Mail/bundel in PricingListPage + success banner. Domeinen nog niet betaalbaar (TLD-keuzer volgt). Stripe-keys al op Render; controle of test/live mode.
+
 ## v0.7.9-Beta (2026-12-09)
 - **Hosting & Domeinen sectie** op de prijslijst (PricingListPage.jsx): Simple Hosting €4,95/mnd, Classic Webhosting €5,95, Mail €2,95 (IMAP +€1), Domeinen vanaf €9,95/jaar, + bundel Simple+Mail −20% (€6,95/mnd). Prijzen = constanten in de component (makkelijk aanpasbaar); losse sectie om de 3-tabs-projectprijslijst niet te breken.
 

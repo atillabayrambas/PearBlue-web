@@ -38,7 +38,7 @@ from cryptography.fernet import Fernet, InvalidToken
 
 # Single source of truth for the running app version. Displayed in footer, CMS
 # sidebar, changelog and the maintenance/coming-soon page. Bump on release.
-APP_VERSION = os.environ.get("APP_VERSION", "0.7.9-Beta")
+APP_VERSION = os.environ.get("APP_VERSION", "0.8.0-Beta")
 
 # Fernet cipher for encrypting integration secrets (Brevo API key, IMAP passwords)
 # Uses TOKEN_ENCRYPTION_KEY from env (already used by zoho_portal/stripe_payments)
@@ -2067,6 +2067,16 @@ async def public_changelog():
     v1.0 will be the official launch, dropping the -Beta suffix.
     """
     entries = [
+        {
+            "version": "0.8.0-Beta",
+            "date": "2026-12-09",
+            "type": "feature",
+            "highlights": [
+                "💳 **Zelfservice betalen — géén offerte nodig.** Op de prijslijst staat nu een **Betaal nu**-knop op Simple Hosting, Classic Webhosting, Mail hosting en de bundel. De klant betaalt direct via een **Stripe-venster** (iDEAL/card), en de betaling wordt automatisch geregistreerd",
+                "🔒 Flow: klant klikt Betaal → Stripe checkout → na succes een **bevestigingsbanner** op de pagina en een `hosting_orders`-record gemarkeerd als betaald via de webhook. Backend-endpoints: `POST /api/hosting/checkout`, `GET /api/hosting/status/{session_id}`",
+                "🎯 Domeinen zijn nog niet automatisch betaalbaar (prijs verschilt per TLD) — daar volgt later een TLD-keuzer",
+            ],
+        },
         {
             "version": "0.7.9-Beta",
             "date": "2026-12-09",

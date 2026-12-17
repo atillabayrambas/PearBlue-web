@@ -36,6 +36,24 @@ BOOKS_BASE = "https://www.zohoapis.eu/books/v3"
 stripe.api_key = STRIPE_SECRET_KEY
 
 
+def _cent(euro: float) -> int:
+    return int(round(euro * 100))
+
+
+# Self-service "Hosting & Domeinen" catalog — fixed-price plans set from the
+# public pricing page, no quote needed. `amount` is the EUR unit for one period.
+HOSTING_CATALOG = {
+    "simple":  {"nl": "Simple Hosting", "en": "Simple Hosting", "amount": _cent(4.95), "period": "per maand"},
+    "webhost": {"nl": "Classic Webhosting", "en": "Classic Webhosting", "amount": _cent(5.95), "period": "per maand"},
+    "mail":    {"nl": "Mail hosting", "en": "Mail hosting", "amount": _cent(2.95), "period": "per maand"},
+    "bundle":  {"nl": "Simple Hosting + Mail bundel", "en": "Simple Hosting + Mail bundle", "amount": _cent(6.95), "period": "per maand"},
+}
+
+
+class HostingCheckoutRequest(BaseModel):
+    plan_key: str = Field(..., min_length=1, max_length=32)
+
+
 def _dec(v: str) -> str:
     return _cipher.decrypt(v.encode()).decode()
 
@@ -233,6 +251,83 @@ def make_router(db) -> APIRouter:
             "currency": record.get("currency"),
         }
 
+    @router.post("/hosting/checkout")
+    async def hosting_checkout(request: Request):
+        """Self-service checkout for fixed-price hosting plans (no quote). Creates
+        a Stripe Checkout Session; on success the webhook marks the order paid."""
+        if not STRIPE_SECRET_KEY:
+            raise HTTPException(503, "Stripe not configured")
+        try:
+            body = HostingCheckoutRequest(**await request.json())
+        except Exception:
+            raise HTTPException(422, "Invalid body")
+        plan = HOSTING_CATALOG.get(body.plan_key)
+        if not plan:
+            raise HTTPException(400, "Unknown plan")
+        try:
+            session = stripe.checkout.Session.create(
+                mode="payment",
+                payment_method_types=["ideal", "card"],
+                line_items=[{
+                    "price_data": {
+                        "currency": "eur",
+                        "product_data": {"name": f"PearBlue — {plan['nl']} ({plan['period']})"},
+                        "unit_amount": plan["amount"],
+                    },
+                    "quantity": 1,
+                }],
+                success_url=f"{FRONTEND_URL}/prijslijst?payment=succes&session_id={{CHECKOUT_SESSION_ID}}",
+                cancel_url=f"{FRONTEND_URL}/prijslijst?payment=geannuleerd",
+                metadata={"plan_key": body.plan_key, "plan_name": plan["nl"], "type": "hosting"},
+            )
+        except stripe.error.StripeError as e:
+            raise HTTPException(500, f"Stripe checkout failed: {e.user_message or str(e)}")
+        await db.hosting_orders.insert_one({
+            "session_id": session.id,
+            "plan_key": body.plan_key,
+            "plan_name": plan["nl"],
+            "period": plan["period"],
+            "amount_cents": plan["amount"],
+            "currency": "eur",
+            "status": "initiated",
+            "payment_status": "pending",
+            "created_at": datetime.now(timezone.utc),
+            "updated_at": datetime.now(timezone.utc),
+        })
+        return {"checkout_url": session.url, "session_id": session.id}
+
+    @router.get("/hosting/status/{session_id}")
+    async def hosting_status(session_id: str):
+        record = await db.hosting_orders.find_one({"session_id": session_id}, {"_id": 0})
+        if not record:
+            raise HTTPException(404, "Order not found")
+        if record.get("payment_status") != "paid":
+            try:
+                s = stripe.checkout.Session.retrieve(session_id)
+                if s.payment_status == "paid" or s.status == "complete":
+                    await db.hosting_orders.update_one(
+                        {"session_id": session_id, "payment_status": {"$ne": "paid"}},
+                        {"$set": {
+                            "status": "completed",
+                            "payment_status": "paid",
+                            "stripe_payment_intent_id": s.payment_intent,
+                            "customer_email": s.customer_details.email if s.customer_details else None,
+                            "updated_at": datetime.now(timezone.utc),
+                        }},
+                    )
+            except stripe.error.StripeError:
+                pass
+        record = await db.hosting_orders.find_one({"session_id": session_id}, {"_id": 0})
+        return {
+            "session_id": record["session_id"],
+            "plan_key": record.get("plan_key"),
+            "plan_name": record.get("plan_name"),
+            "status": record.get("status"),
+            "payment_status": record.get("payment_status"),
+            "amount_cents": record.get("amount_cents"),
+            "currency": record.get("currency"),
+        }
+
     @router.post("/stripe/webhook")
     async def webhook(request: Request):
         payload = await request.body()
@@ -261,6 +356,21 @@ def make_router(db) -> APIRouter:
                         {"session_id": session_id},
                         {"$set": {"zoho_marked_paid": True, "zoho_result": result}},
                     )
+        # Also handle self-service hosting orders (no invoice — just mark paid)
+        if session_id:
+            hord = await db.hosting_orders.find_one({"session_id": session_id})
+            if hord and hord.get("payment_status") != "paid":
+                await db.hosting_orders.update_one(
+                    {"session_id": session_id},
+                    {"$set": {
+                        "status": "completed",
+                        "payment_status": obj.get("payment_status", "paid"),
+                        "stripe_payment_intent_id": obj.get("payment_intent"),
+                        "customer_email": obj.get("customer_details", {}).get("email") if obj.get("customer_details") else None,
+                        "amount_cents": int(obj.get("amount_total") or 0),
+                        "updated_at": datetime.now(timezone.utc),
+                    }},
+                )
         elif t == "checkout.session.async_payment_succeeded":
             await db.payment_transactions.update_one(
                 {"session_id": session_id},
