@@ -52,6 +52,9 @@ HOSTING_CATALOG = {
 
 class HostingCheckoutRequest(BaseModel):
     plan_key: str = Field(..., min_length=1, max_length=32)
+    domain: Optional[str] = Field(None, max_length=253)
+    purpose: Optional[str] = Field(None, max_length=120)
+    mailboxes: Optional[str] = Field(None, max_length=160)
 
 
 def _dec(v: str) -> str:
@@ -264,6 +267,9 @@ def make_router(db) -> APIRouter:
         plan = HOSTING_CATALOG.get(body.plan_key)
         if not plan:
             raise HTTPException(400, "Unknown plan")
+        if not (body.domain or body.purpose or body.mailboxes):
+            raise HTTPException(422, "Vul je activatie-gegevens in — domein, onderwerp of mailboxen")
+        provision = " | ".join(x for x in (body.domain, body.purpose, body.mailboxes) if x)
         try:
             session = stripe.checkout.Session.create(
                 mode="payment",
@@ -278,7 +284,12 @@ def make_router(db) -> APIRouter:
                 }],
                 success_url=f"{FRONTEND_URL}/prijslijst?payment=succes&session_id={{CHECKOUT_SESSION_ID}}",
                 cancel_url=f"{FRONTEND_URL}/prijslijst?payment=geannuleerd",
-                metadata={"plan_key": body.plan_key, "plan_name": plan["nl"], "type": "hosting"},
+                metadata={
+                    "plan_key": body.plan_key,
+                    "plan_name": plan["nl"],
+                    "type": "hosting",
+                    "provision": provision[:180],
+                },
             )
         except stripe.error.StripeError as e:
             raise HTTPException(500, f"Stripe checkout failed: {e.user_message or str(e)}")
@@ -289,6 +300,10 @@ def make_router(db) -> APIRouter:
             "period": plan["period"],
             "amount_cents": plan["amount"],
             "currency": "eur",
+            "domain": body.domain,
+            "purpose": body.purpose,
+            "mailboxes": body.mailboxes,
+            "provision": provision,
             "status": "initiated",
             "payment_status": "pending",
             "created_at": datetime.now(timezone.utc),

@@ -64,11 +64,12 @@ const HOSTING_PLANS = [
 ];
 
 const HostingSection = ({ en }) => {
-  const startCheckout = async (planKey) => {
+  const [checkout, setCheckout] = useState(null);
+  const startCheckout = async (planKey, details = {}) => {
     const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
     try {
       const axios = (await import("axios")).default;
-      const r = await axios.post(`${API}/hosting/checkout`, { plan_key: planKey });
+      const r = await axios.post(`${API}/hosting/checkout`, { plan_key: planKey, ...details });
       if (r.data?.checkout_url) window.location.href = r.data.checkout_url;
       else toast.error(en ? "Could not start checkout" : "Checkout starten mislukt");
     } catch (e) {
@@ -114,7 +115,7 @@ const HostingSection = ({ en }) => {
               ))}
             </ul>
             {p.payable !== false && (
-              <button type="button" onClick={() => startCheckout(p.key)} className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-pear-600 text-white px-4 py-2 text-xs font-semibold hover:bg-pear-500 transition" data-testid={`hosting-buy-${p.key}`}>
+              <button type="button" onClick={() => setCheckout({ key: p.key, title: en ? p.title.en : p.title.nl, price: p.price, period: en ? p.period.en : p.period.nl })} className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-pear-600 text-white px-4 py-2 text-xs font-semibold hover:bg-pear-500 transition" data-testid={`hosting-buy-${p.key}`}>
                 {en ? "Pay now" : "Betaal nu"} <ArrowUpRight className="h-3.5 w-3.5" />
               </button>
             )}
@@ -140,13 +141,93 @@ const HostingSection = ({ en }) => {
           </p>
         </div>
       </div>
-      <Link to="/contact" className="btn-primary inline-flex items-center gap-1.5" data-testid="hosting-bundle-buy" onClick={() => startCheckout("bundle")}>
+      <Link to="/contact" className="btn-primary inline-flex items-center gap-1.5" data-testid="hosting-bundle-buy" onClick={() => setCheckout({ key: "bundle", title: en ? "Simple Hosting + Mail bundle" : "Simple Hosting + Mail bundel", price: "€6,95", period: en ? "/mo" : "/mnd" })}>
         {en ? "Get the bundle — pay" : "Pak de bundel — betaal"} <ArrowUpRight className="h-4 w-4" />
       </Link>
     </div>
+
+    {checkout && (
+      <HostingCheckoutModal
+        plan={checkout}
+        en={en}
+        onClose={() => setCheckout(null)}
+        onBuy={(details) => startCheckout(checkout.key, details)}
+      />
+    )}
   </section>
   );
 };
+
+function HostingCheckoutModal({ plan, en, onClose, onBuy }) {
+  const [domain, setDomain] = useState("");
+  const [purpose, setPurpose] = useState("");
+  const [mailboxes, setMailboxes] = useState("");
+  const [busy, setBusy] = useState(false);
+  useBodyScrollLock(true);
+  const needs = {
+    domain: plan.key === "simple" || plan.key === "webhost" || plan.key === "bundle",
+    purpose: plan.key === "simple" || plan.key === "webhost" || plan.key === "bundle",
+    mailboxes: plan.key === "mail" || plan.key === "bundle",
+  };
+  const submit = async () => {
+    if (!domain && !purpose && !mailboxes) {
+      toast.error(en ? "Fill in at least one activation detail first" : "Vul eerst tenminste één activatiegegeven in");
+      return;
+    }
+    setBusy(true);
+    onBuy({ domain, purpose, mailboxes });
+  };
+  return (
+    <div className="pb-modal" onClick={onClose} data-testid="hosting-checkout-modal">
+      <div className="pb-modal-card w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
+        <header className="px-5 py-4 border-b border-app flex items-start justify-between gap-3 surface">
+          <div>
+            <h3 className="font-heading text-lg font-semibold text-strong">{en ? "Finish your order" : "Rond je bestelling af"}</h3>
+            <p className="text-sm text-muted-fg">{plan.title} · {plan.price}{plan.period}</p>
+          </div>
+          <button onClick={onClose} className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-app text-muted-fg hover:text-strong" aria-label="Close">
+            <X className="h-4 w-4" />
+          </button>
+        </header>
+        <div className="p-5 space-y-4">
+          <p className="text-xs text-muted-fg">
+            {en
+              ? "Activation happens right after payment. Tell us what to set up:"
+              : "Na betaling activeren wij het. Vertel ons wat we moeten klaarzetten:"}
+          </p>
+          {needs.domain && (
+            <label className="block">
+              <span className="text-xs uppercase tracking-widest text-muted-fg block mb-1">{en ? "Domain or desired subdomain" : "Domeinnaam of gewenst subdomein"}</span>
+              <input value={domain} onChange={(e) => setDomain(e.target.value)} className="mt-1 w-full rounded-lg border border-app px-3 py-2 text-sm" placeholder={en ? "e.g. yourcompany.nl" : "bijv. jouwbedrijf.nl"} data-testid="hosting-field-domain" />
+            </label>
+          )}
+          {needs.purpose && (
+            <label className="block">
+              <span className="text-xs uppercase tracking-widest text-muted-fg block mb-1">{en ? "What goes live" : "Wat wil je live"}</span>
+              <input value={purpose} onChange={(e) => setPurpose(e.target.value)} className="mt-1 w-full rounded-lg border border-app px-3 py-2 text-sm" placeholder={en ? "e.g. a website for my business" : "bijv. een website voor mijn bedrijf"} data-testid="hosting-field-purpose" />
+            </label>
+          )}
+          {needs.mailboxes && (
+            <label className="block">
+              <span className="text-xs uppercase tracking-widest text-muted-fg block mb-1">{en ? "Mailbox addresses" : "Mailboxadressen"}</span>
+              <input value={mailboxes} onChange={(e) => setMailboxes(e.target.value)} className="mt-1 w-full rounded-lg border border-app px-3 py-2 text-sm" placeholder="bijv. info@, admin@ jouwdomein" data-testid="hosting-field-mailboxes" />
+            </label>
+          )}
+          <button type="button" onClick={submit} disabled={busy} className="btn-primary w-full inline-flex items-center justify-center" data-testid="hosting-checkout-confirm">
+            {busy
+              ? (en ? "Opening Stripe…" : "Stripe openen…")
+              : `${en ? "Go to payment" : "Naar betaling"} — ${plan.price}${plan.period}`}
+          </button>
+          <p className="text-xs text-muted-fg">
+            {en
+              ? "Payments via Stripe (iDEAL/card). For domains the exact price depends on the TLD — we'll confirm by email."
+              : "Betalingen via Stripe (iDEAL/card). Voor domeinen hangt de exacte prijs af van de TLD — we bevestigen per e-mail."}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 const PriceRow = ({ item, lang }) => (
   <tr className="border-b border-app/40 last:border-0" data-testid={`price-row-${item.id}`}>

@@ -1,3 +1,6 @@
+## v0.8.1-Beta (2026-12-09)
+- **Activatie-stap bij betaling**: "Betaal nu" opent eerst een modal met domein/subdomein + onderwerp + mailboxadressen (per plan). Details → `hosting_orders` + Stripe-metadata (`provision`). Checkout weigert (422) zonder activatiegegevens. Domeinen nog niet betaalbaar (TLD-keuzer later).
+
 ## v0.8.0-Beta (2026-12-09)
 - **Zelfservice hosting-betalingen** (géén offerte): `POST /api/hosting/checkout` + `GET /api/hosting/status/{session_id}` in stripe_payments.py; Stripe Checkout Session (mode=payment, iDEAL+card), `hosting_orders`-collectie, webhook markeert betaald. Frontend: "Betaal nu"-knoppen op Simple/Webhosting/Mail/bundel in PricingListPage + success banner. Domeinen nog niet betaalbaar (TLD-keuzer volgt). Stripe-keys al op Render; controle of test/live mode.
 
