@@ -38,7 +38,7 @@ from cryptography.fernet import Fernet, InvalidToken
 
 # Single source of truth for the running app version. Displayed in footer, CMS
 # sidebar, changelog and the maintenance/coming-soon page. Bump on release.
-APP_VERSION = os.environ.get("APP_VERSION", "0.7.8-Beta")
+APP_VERSION = os.environ.get("APP_VERSION", "0.7.9-Beta")
 
 # Fernet cipher for encrypting integration secrets (Brevo API key, IMAP passwords)
 # Uses TOKEN_ENCRYPTION_KEY from env (already used by zoho_portal/stripe_payments)
@@ -2067,6 +2067,16 @@ async def public_changelog():
     v1.0 will be the official launch, dropping the -Beta suffix.
     """
     entries = [
+        {
+            "version": "0.7.9-Beta",
+            "date": "2026-12-09",
+            "type": "feature",
+            "highlights": [
+                "☁️ **Hosting & Domeinen-sectie op de prijslijst** — nieuwe abonnementen naast de projectprijzen: **Simple Hosting** (€4,95/mnd, snelle site op ons Vercel/Render-platform), **Classic Webhosting** (€5,95/mnd, PHP/CMS/webruimte), **Mail hosting** (vanaf €2,95/mnd, tot 5 mailboxen, IMAP als optie) en **Domeinen** (alle TLD's vanaf €9,95/jaar)",
+                "🔗 **Bundelkorting −20%** op Simple Hosting + Mail (€4,95 + €3,95 = €8,90 → €6,95/mnd) — met CTA naar de contactpagina",
+                "🎨 Vier uitgelichte kaarten (NL/EN) boven de bestaande project-prijslijst, met prijs per mnd/jaar en beknopte feature-lijstjes. Prijzen zijn ingebakken constanten — makkelijk aan te passen zonder de opmaak te raken",
+            ],
+        },
         {
             "version": "0.7.8-Beta",
             "date": "2026-12-09",

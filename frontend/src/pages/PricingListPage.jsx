@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Calculator, Globe, Server, ShieldCheck, ArrowRight, Info, Save, Share2, X, Check } from "lucide-react";
+import { Calculator, Globe, Server, ShieldCheck, ArrowRight, Info, Save, Share2, X, Check, Cloud, HardDrive, Mail, Layers, BadgePercent, ArrowUpRight } from "lucide-react";
 import { toast } from "sonner";
 import { useLang } from "../i18n/LanguageContext";
 import { usePageSeo } from "../hooks/usePageSeo";
@@ -13,6 +13,122 @@ const SERVICE_ICON = { web: Globe, ict: Server, cyber: ShieldCheck };
 
 const H1 = ({ children }) => <h1 className="font-heading text-4xl sm:text-5xl font-medium text-strong mb-4">{children}</h1>;
 const H2 = ({ children }) => <h2 className="font-heading text-2xl sm:text-3xl font-semibold text-strong mt-12 mb-4">{children}</h2>;
+
+// -----------------------------------------------------------------------------
+// Hosting & Domeinen — recurring subscriptions for running a live site (domain,
+// hosting & mail). Kept as its own section because it's a different product from
+// the one-off project packages below. Prices are easy-to-edit constants so they
+// can be tuned without touching markup.
+// -----------------------------------------------------------------------------
+const HOSTING_PLANS = [
+  {
+    key: "simple", icon: Cloud, accent: "pear",
+    price: "€4,95", period: { nl: "/mnd", en: "/mo" }, alt: { nl: "€49/jaar", en: "€49/yr" },
+    title: { nl: "Simple Hosting", en: "Simple Hosting" },
+    tagline: { nl: "Snelle website op ons platform — klaar in een dag.", en: "Fast website on our platform — live within a day." },
+    feats: {
+      nl: ["React-/statische site op razendsnelle infra", "SSL, updates & basisbeveiliging inbegrepen", "Geschikt voor core/marketing sites"],
+      en: ["React/static site on lightning-fast infra", "SSL, updates & base security included", "Great for core & marketing sites"],
+    },
+  },
+  {
+    key: "webhost", icon: HardDrive, accent: "blue",
+    price: "€5,95", period: { nl: "/mnd", en: "/mo" },
+    title: { nl: "Classic Webhosting", en: "Classic Webhosting" },
+    tagline: { nl: "Eigen webruimte voor PHP & CMS (WordPress e.d.).", en: "Own webspace for PHP & CMS (WordPress and more)." },
+    feats: {
+      nl: ["PHP/CMS (WordPress e.d.)", "Meerdere sites op één pakket", "Eigen beheeromgeving"],
+      en: ["PHP/CMS (WordPress and more)", "Multiple sites on one package", "Own management area"],
+    },
+  },
+  {
+    key: "mail", icon: Mail, accent: "violet",
+    price: "€2,95", period: { nl: "/mnd", en: "/mo" },
+    title: { nl: "Mail hosting", en: "Mail hosting" },
+    tagline: { nl: "Mailboxen op je eigen domein (info@, jij@bedrijf).", en: "Mailboxes on your own domain (info@, you@company)." },
+    feats: {
+      nl: ["Incl. tot 5 mailboxen (webmail)", "IMAP/Outlook als optie (+€1/mnd)", "Spamfilter & aliassen inbegrepen"],
+      en: ["Up to 5 mailboxes included (webmail)", "IMAP/Outlook optional (+€1/mo)", "Spam filter & aliases included"],
+    },
+  },
+  {
+    key: "domain", icon: Globe, accent: "amber",
+    price: "€9,95", period: { nl: "/jaar", en: "/yr" }, note: { nl: "vanaf", en: "from" },
+    title: { nl: "Domeinen", en: "Domains" },
+    tagline: { nl: "Alle TLD's — van .nl tot .com en .io.", en: "All TLDs — from .nl to .com and .io." },
+    feats: {
+      nl: [".nl, .com, .io en meer — alle TLD's", "DNS & beheer onder jouw account", "Registratie & verlenging in één hand"],
+      en: [".nl, .com, .io and more — all TLDs", "DNS & management under your account", "Registration & renewal in one place"],
+    },
+  },
+];
+
+const HostingSection = ({ en }) => (
+  <section className="mt-12" data-testid="hosting-section">
+    <p className="overline mb-2">{en ? "Hosting & domains · subscriptions" : "Hosting & domeinen · abonnementen"}</p>
+    <H2>{en ? "Run your site — hosting, domain & mail" : "Draai je site — hosting, domein & e-mail"}</H2>
+    <p className="text-muted-fg text-base max-w-2xl leading-relaxed">
+      {en
+        ? "A live site needs a domain, hosting and often mail. Pick one — or combine Simple Hosting + Mail and get a bundle discount."
+        : "Een live site heeft een domein, hosting en vaak mail nodig. Kies er één — of combineer Simple Hosting + Mail en krijg bundelkorting."}
+    </p>
+
+    <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="hosting-cards">
+      {HOSTING_PLANS.map((p) => {
+        const Icon = p.icon;
+        const accent = {
+          pear: "bg-pear-500/10 text-pear-600 dark:text-pear-400",
+          blue: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
+          violet: "bg-violet-500/10 text-violet-600 dark:text-violet-400",
+          amber: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+        }[p.accent];
+        return (
+          <div key={p.key} className="rounded-2xl border border-app surface p-5 flex flex-col" data-testid={`hosting-card-${p.key}`}>
+            <div className={`inline-flex h-10 w-10 rounded-xl items-center justify-center ${accent}`}>
+              <Icon className="h-5 w-5" />
+            </div>
+            <h3 className="mt-3 font-heading text-lg font-semibold text-strong">{en ? p.title.en : p.title.nl}</h3>
+            <p className="mt-1 text-xs text-muted-fg leading-relaxed flex-1">{en ? p.tagline.en : p.tagline.nl}</p>
+            <div className="mt-3 flex items-baseline gap-1">
+              {p.note && <span className="text-[10px] uppercase tracking-widest text-muted-fg">{en ? p.note.en : p.note.nl}</span>}
+              <span className="font-heading text-2xl font-semibold text-strong">{p.price}</span>
+              <span className="text-xs text-muted-fg">{en ? p.period.en : p.period.nl}</span>
+            </div>
+            <ul className="mt-3 space-y-1.5 text-xs text-strong/90">
+              {(en ? p.feats.en : p.feats.nl).map((f) => (
+                <li key={f} className="flex items-start gap-1.5">
+                  <Check className="h-3.5 w-3.5 text-pear-500 shrink-0 mt-0.5" /> {f}
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+    </div>
+
+    {/* Bundle callout */}
+    <div className="mt-4 rounded-2xl border border-pear-300 bg-pear-50/60 dark:bg-pear-500/10 p-5 flex flex-wrap items-center justify-between gap-3" data-testid="hosting-bundle">
+      <div className="flex items-center gap-3">
+        <span className="inline-flex h-10 w-10 rounded-full items-center justify-center bg-pear-500 text-white">
+          <BadgePercent className="h-5 w-5" />
+        </span>
+        <div>
+          <p className="font-heading font-semibold text-strong">
+            {en ? "Simple Hosting + Mail — 20% bundle discount" : "Simple Hosting + Mail — 20% bundelkorting"}
+          </p>
+          <p className="text-xs text-muted-fg">
+            {en
+              ? "Normally €4.95 + €3.95 = €8.90 → now only €6.95/mo"
+              : "Normaal €4,95 + €3,95 = €8,90 → nu slechts €6,95/mnd"}
+          </p>
+        </div>
+      </div>
+      <Link to="/contact" className="btn-primary inline-flex items-center gap-1.5" data-testid="hosting-bundle-cta">
+        {en ? "Get the bundle" : "Pak de bundel"} <ArrowUpRight className="h-4 w-4" />
+      </Link>
+    </div>
+  </section>
+);
 
 const PriceRow = ({ item, lang }) => (
   <tr className="border-b border-app/40 last:border-0" data-testid={`price-row-${item.id}`}>
@@ -66,6 +182,8 @@ export default function PricingListPage() {
             ? "Every module is priced independently. Combine what you need — starting from as low as €200 for a fresh 5-page site."
             : "Elke module heeft een eigen prijs. Combineer wat je nodig hebt — vanaf €200 voor een frisse site van 5 pagina's."}
         </p>
+
+        <HostingSection en={lang === "en"} />
 
         <div className="mt-6 flex flex-wrap gap-3">
           <button onClick={() => setOpenCalc(true)} className="btn-primary" data-testid="pricing-open-calculator">

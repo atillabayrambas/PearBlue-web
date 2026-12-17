@@ -1,3 +1,6 @@
+## v0.7.9-Beta (2026-12-09)
+- **Hosting & Domeinen sectie** op de prijslijst (PricingListPage.jsx): Simple Hosting €4,95/mnd, Classic Webhosting €5,95, Mail €2,95 (IMAP +€1), Domeinen vanaf €9,95/jaar, + bundel Simple+Mail −20% (€6,95/mnd). Prijzen = constanten in de component (makkelijk aanpasbaar); losse sectie om de 3-tabs-projectprijslijst niet te breken.
+
 ## v0.7.8-Beta (2026-12-09)
 - **Sneak-peek links** (`backend/tests/test_sneak_peek.py`) — time-limited bypass of maintenance/coming-soon gate. Backend: `POST|GET|DELETE /api/admin/sneak-peek` + `/api/site/maintenance?peek=` returns `peek_valid`. Frontend: Engineering-tab SneakPeekCard, App.js gate opens on valid token (`localStorage.pb_peek_token`). Deployed via commit 1400291; version bumped here.
 
