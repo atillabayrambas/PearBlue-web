@@ -39,7 +39,7 @@ from cryptography.fernet import Fernet, InvalidToken
 
 # Single source of truth for the running app version. Displayed in footer, CMS
 # sidebar, changelog and the maintenance/coming-soon page. Bump on release.
-APP_VERSION = os.environ.get("APP_VERSION", "0.8.4-Beta")
+APP_VERSION = os.environ.get("APP_VERSION", "0.8.5-Beta")
 
 # Fernet cipher for encrypting integration secrets (Brevo API key, IMAP passwords)
 # Uses TOKEN_ENCRYPTION_KEY from env (already used by zoho_portal/stripe_payments)
@@ -2068,6 +2068,15 @@ async def public_changelog():
     v1.0 will be the official launch, dropping the -Beta suffix.
     """
     entries = [
+        {
+            "version": "0.8.5-Beta",
+            "date": "2026-12-09",
+            "type": "feature",
+            "highlights": [
+                "☁️ **Domein-beschikbaarheid nu op échte OpenProvider-registerdata** (was RDAP). `/api/domains/check` gebruikt de OpenProvider-reseller-API (`/v1/domains/check`) via de reseller-account (beheer@pearblue.nl); RDAP blijft fallback. Geverifieerd: login OK (reseller 332604), status `free`/`taken` live",
+                "🔐 OpenProvider-credentials staan als geheime env (OPR_USERNAME / OPR_PASSWORD) op de Render-backend; tokens (48u) worden per cold start gecachet",
+            ],
+        },
         {
             "version": "0.8.4-Beta",
             "date": "2026-12-09",

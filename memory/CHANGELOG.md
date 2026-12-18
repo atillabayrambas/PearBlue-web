@@ -1,3 +1,6 @@
+## v0.8.5-Beta (2026-12-09)
+- **Domein-check op OpenProvider-data** (i.p.v. RDAP): `/api/domains/check` → `/v1/domains/check` met reseller-account. Login OK (reseller 332604), status free/taken live. OPR_USERNAME/OPR_PASSWORD als env op Render, token 48u gecachet, RDAP = fallback.
+
 ## v0.8.4-Beta (2026-12-09)
 - **Maandelijkse incasso voor domeinen**: klant kiest direct óf maandelijkse doorlopende SEPA-incasso (Stripe Subscription). Atilla betaalt registerkost jaarlijks vooruit → klant afschrijft maandelijks (jaarbedrag/12). `POST /api/domains/subscribe` + recurring price per TLD in `domain_subs`, webhook registreert betaald + subscription_id. Frontend: methode-keuze in DomainOrderModal. Voorbeeld .nl €0,58/mnd.
 

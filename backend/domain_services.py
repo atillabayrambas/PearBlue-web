@@ -35,6 +35,58 @@ DOMAIN_PRICES = {
 DOMAIN_ORDER = ["nl", "com", "net", "be", "eu", "org", "de", "io"]
 REGISTRAR_READY = False
 
+# OpenProvider reseller API credentials (from Render env). Login returns a 48h
+# bearer token; we cache it per cold start. Availability is checked against the
+# real registry via /v1/domains/check; RDAP remains the fallback.
+OPR_BASE = os.environ.get("OPR_API_BASE", "https://api.openprovider.eu/v1")
+OPR_USERNAME = os.environ.get("OPR_USERNAME", "").strip()
+OPR_PASSWORD = os.environ.get("OPR_PASSWORD", "").strip()
+_opr_token_cache = {"tok": None}
+
+
+def _opr_token():
+    if _opr_token_cache["tok"]:
+        return _opr_token_cache["tok"]
+    if not (OPR_USERNAME and OPR_PASSWORD):
+        return None
+    body = json.dumps({"username": OPR_USERNAME, "password": OPR_PASSWORD}).encode()
+    req = urllib.request.Request(f"{OPR_BASE}/auth/login", data=body,
+                                 headers={"Content-Type": "application/json"}, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            d = json.loads(r.read().decode())
+            if d.get("code") == 0:
+                _opr_token_cache["tok"] = d["data"]["token"]
+    except Exception:
+        return None
+    return _opr_token_cache["tok"]
+
+
+def _opr_available(name: str, tld: str):
+    """True = available (free), False = taken, None = unknown/API error."""
+    tok = _opr_token()
+    if not tok:
+        return None
+    body = json.dumps({"domains": [{"name": name, "extension": tld}]}).encode()
+    req = urllib.request.Request(f"{OPR_BASE}/domains/check", data=body,
+                                 headers={"Content-Type": "application/json", "Authorization": f"Bearer {tok}"},
+                                 method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            d = json.loads(r.read().decode())
+            if d.get("code") == 0:
+                res = (d.get("data") or {}).get("results") or []
+                for x in res:
+                    if x.get("domain") == f"{name}.{tld}":
+                        s = x.get("status")
+                        if s == "free":
+                            return True
+                        if s == "taken":
+                            return False
+    except Exception:
+        return None
+    return None
+
 
 def _rdap_available(name: str, tld: str):
     """True = taken, False = available, None = unknown."""
@@ -82,19 +134,24 @@ def make_domain_router(db) -> APIRouter:
             raise HTTPException(422, "Voer een geldige domeinnaam in (2–63 tekens)")
         if not all(c.isalnum() or c == "-" for c in name):
             raise HTTPException(422, "Alleen letters, cijfers en koppeltekens")
+        opr_active = bool(_opr_token())
         results = []
         for tld in DOMAIN_ORDER:
             if not DOMAIN_PRICES.get(tld):
                 continue
-            taken = _rdap_available(name, tld)
+            avail = _opr_available(name, tld) if opr_active else None
+            if avail is None:
+                rdap = _rdap_available(name, tld)
+                avail = (rdap is False) if rdap is not None else None
             results.append({
                 "tld": tld,
                 "domain": f"{name}.{tld}",
-                "available": taken is False,
-                "taken": taken is True,
-                "unknown": taken is None,
+                "available": avail is True,
+                "taken": avail is False,
+                "unknown": avail is None,
                 "price_year_cents": _cent(DOMAIN_PRICES[tld]),
                 "price_year_eur": DOMAIN_PRICES[tld],
+                "source": "openprovider" if (opr_active and avail is not None) else "rdap",
             })
         return {"results": results, "registrar_ready": REGISTRAR_READY}
 
