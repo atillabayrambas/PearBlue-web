@@ -1,3 +1,6 @@
+## v0.8.6-Beta (2026-12-09)
+- **Prijslijst: Hosting & Domeinen = platte lijst, geen bestel/betaal-knoppen** (PricingListPage HostingSection). Prijzen incl. btw; registratie/admin via registrar-account, niet publieke checkout. Checkout-modal blijft als dode code (niet gerenderd).
+
 ## v0.8.5-Beta (2026-12-09)
 - **Domein-check op OpenProvider-data** (i.p.v. RDAP): `/api/domains/check` → `/v1/domains/check` met reseller-account. Login OK (reseller 332604), status free/taken live. OPR_USERNAME/OPR_PASSWORD als env op Render, token 48u gecachet, RDAP = fallback.
 

@@ -63,105 +63,42 @@ const HOSTING_PLANS = [
   },
 ];
 
-const HostingSection = ({ en }) => {
-  const [checkout, setCheckout] = useState(null);
-  const startCheckout = async (planKey, details = {}) => {
-    const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
-    try {
-      const axios = (await import("axios")).default;
-      const r = await axios.post(`${API}/hosting/checkout`, { plan_key: planKey, ...details });
-      if (r.data?.checkout_url) window.location.href = r.data.checkout_url;
-      else toast.error(en ? "Could not start checkout" : "Checkout starten mislukt");
-    } catch (e) {
-      toast.error(e?.response?.data?.detail || (en ? "Checkout failed" : "Checkout mislukt"));
-    }
-  };
-  return (
+const HostingSection = ({ en }) => (
   <section className="mt-12" data-testid="hosting-section">
-    <p className="overline mb-2">{en ? "Hosting & domains · subscriptions" : "Hosting & domeinen · abonnementen"}</p>
-    <H2>{en ? "Run your site — hosting, domain & mail" : "Draai je site — hosting, domein & e-mail"}</H2>
+    <p className="overline mb-2">{en ? "Hosting & domains · prices incl. VAT" : "Hosting & domeinen · prijzen incl. btw"}</p>
+    <H2>{en ? "Hosting, domain & mail" : "Hosting, domein & e-mail"}</H2>
     <p className="text-muted-fg text-base max-w-2xl leading-relaxed">
       {en
-        ? "A live site needs a domain, hosting and often mail. Pick one — or combine Simple Hosting + Mail and get a bundle discount."
-        : "Een live site heeft een domein, hosting en vaak mail nodig. Kies er één — of combineer Simple Hosting + Mail en krijg bundelkorting."}
+        ? "For a live site: hosting, a domain and mail. Plain prices — we register and set up for you."
+        : "Voor een live site: hosting, een domein en e-mail. Platte prijzen — wij registreren en zetten voor je klaar."}
     </p>
-
-    <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="hosting-cards">
+    <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="hosting-list">
       {HOSTING_PLANS.map((p) => {
         const Icon = p.icon;
-        const accent = {
-          pear: "bg-pear-500/10 text-pear-600 dark:text-pear-400",
-          blue: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
-          violet: "bg-violet-500/10 text-violet-600 dark:text-violet-400",
-          amber: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
-        }[p.accent];
         return (
-          <div key={p.key} className="rounded-2xl border border-app surface p-5 flex flex-col" data-testid={`hosting-card-${p.key}`}>
-            <div className={`inline-flex h-10 w-10 rounded-xl items-center justify-center ${accent}`}>
-              <Icon className="h-5 w-5" />
+          <li key={p.key} className="rounded-2xl border border-app surface p-5 flex flex-col" data-testid={`hosting-card-${p.key}`}>
+            <div className="flex items-center gap-2">
+              <span className="inline-flex h-9 w-9 rounded-xl items-center justify-center bg-pear-500/10 text-pear-600 dark:text-pear-400">
+                <Icon className="h-4 w-4" />
+              </span>
+              <h3 className="font-heading text-base font-semibold text-strong">{en ? p.title.en : p.title.nl}</h3>
             </div>
-            <h3 className="mt-3 font-heading text-lg font-semibold text-strong">{en ? p.title.en : p.title.nl}</h3>
             <p className="mt-1 text-xs text-muted-fg leading-relaxed flex-1">{en ? p.tagline.en : p.tagline.nl}</p>
-            <div className="mt-3 flex items-baseline gap-1">
-              {p.note && <span className="text-[10px] uppercase tracking-widest text-muted-fg">{en ? p.note.en : p.note.nl}</span>}
-              <span className="font-heading text-2xl font-semibold text-strong">{p.price}</span>
-              <span className="text-xs text-muted-fg">{en ? p.period.en : p.period.nl}</span>
-            </div>
-            <ul className="mt-3 space-y-1.5 text-xs text-strong/90">
-              {(en ? p.feats.en : p.feats.nl).map((f) => (
-                <li key={f} className="flex items-start gap-1.5">
-                  <Check className="h-3.5 w-3.5 text-pear-500 shrink-0 mt-0.5" /> {f}
-                </li>
-              ))}
-            </ul>
-            {p.payable !== false && (
-              <button type="button" onClick={() => setCheckout({ key: p.key, title: en ? p.title.en : p.title.nl, price: p.price, period: en ? p.period.en : p.period.nl })} className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-pear-600 text-white px-4 py-2 text-xs font-semibold hover:bg-pear-500 transition" data-testid={`hosting-buy-${p.key}`}>
-                {en ? "Pay now" : "Betaal nu"} <ArrowUpRight className="h-3.5 w-3.5" />
-              </button>
-            )}
-            {p.payable === false && (
-              <Link to="/domeinen" className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-amber-600 text-white px-4 py-2 text-xs font-semibold hover:bg-amber-500 transition" data-testid="hosting-choose-domain">
-                {en ? "Choose your domain" : "Kies jouw domein"} <ArrowUpRight className="h-3.5 w-3.5" />
-              </Link>
-            )}
-          </div>
+            <p className="mt-2 font-heading text-lg font-semibold text-strong">
+              {p.note ? `${en ? p.note.en : p.note.nl} ` : ""}{p.price}
+              <span className="text-xs text-muted-fg ml-1">{en ? p.period.en : p.period.nl}</span>
+            </p>
+          </li>
         );
       })}
-    </div>
-
-    {/* Bundle callout */}
-    <div className="mt-4 rounded-2xl border border-pear-300 bg-pear-50/60 dark:bg-pear-500/10 p-5 flex flex-wrap items-center justify-between gap-3" data-testid="hosting-bundle">
-      <div className="flex items-center gap-3">
-        <span className="inline-flex h-10 w-10 rounded-full items-center justify-center bg-pear-500 text-white">
-          <BadgePercent className="h-5 w-5" />
-        </span>
-        <div>
-          <p className="font-heading font-semibold text-strong">
-            {en ? "Simple Hosting + Mail — 20% bundle discount" : "Simple Hosting + Mail — 20% bundelkorting"}
-          </p>
-          <p className="text-xs text-muted-fg">
-            {en
-              ? "Normally €4.95 + €3.95 = €8.90 → now only €6.95/mo"
-              : "Normaal €4,95 + €3,95 = €8,90 → nu slechts €6,95/mnd"}
-          </p>
-        </div>
-      </div>
-      <Link to="/contact" className="btn-primary inline-flex items-center gap-1.5" data-testid="hosting-bundle-buy" onClick={() => setCheckout({ key: "bundle", title: en ? "Simple Hosting + Mail bundle" : "Simple Hosting + Mail bundel", price: "€6,95", period: en ? "/mo" : "/mnd" })}>
-        {en ? "Get the bundle — pay" : "Pak de bundel — betaal"} <ArrowUpRight className="h-4 w-4" />
-      </Link>
-    </div>
-
-    {checkout && (
-      <HostingCheckoutModal
-        plan={checkout}
-        en={en}
-        onClose={() => setCheckout(null)}
-        onBuy={(details) => startCheckout(checkout.key, details)}
-      />
-    )}
+    </ul>
+    <p className="mt-3 text-xs text-muted-fg">
+      {en
+        ? "Bundle: Simple Hosting + Mail = €6.95/month (20% off). Registration handled via our registrar account."
+        : "Bundel: Simple Hosting + Mail = €6,95/mnd (20% korting). Registratie via ons registrar-account."}
+    </p>
   </section>
-  );
-};
+);
 
 function HostingCheckoutModal({ plan, en, onClose, onBuy }) {
   const [domain, setDomain] = useState("");

@@ -39,7 +39,7 @@ from cryptography.fernet import Fernet, InvalidToken
 
 # Single source of truth for the running app version. Displayed in footer, CMS
 # sidebar, changelog and the maintenance/coming-soon page. Bump on release.
-APP_VERSION = os.environ.get("APP_VERSION", "0.8.5-Beta")
+APP_VERSION = os.environ.get("APP_VERSION", "0.8.6-Beta")
 
 # Fernet cipher for encrypting integration secrets (Brevo API key, IMAP passwords)
 # Uses TOKEN_ENCRYPTION_KEY from env (already used by zoho_portal/stripe_payments)
@@ -2068,6 +2068,14 @@ async def public_changelog():
     v1.0 will be the official launch, dropping the -Beta suffix.
     """
     entries = [
+        {
+            "version": "0.8.6-Beta",
+            "date": "2026-12-09",
+            "type": "feature",
+            "highlights": [
+                "🗂️ **Hosting & Domeinen in de prijslijst als platte lijst** — zonder bestellen/betalen knoppen. Zoals gevraagd: prijzen gewoon getoond (incl. btw), registratie/klaarzetten gebeurt via ons registrar-account, niet via publieke checkout",
+            ],
+        },
         {
             "version": "0.8.5-Beta",
             "date": "2026-12-09",
