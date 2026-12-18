@@ -175,7 +175,6 @@ def make_domain_router(db) -> APIRouter:
                 mode="subscription",
                 payment_method_types=["sepa_debit", "card"],
                 line_items=[{"price": price_id, "quantity": 1}],
-                customer_creation="always",
                 subscription_data={"metadata": {"domain": fqdn, "tld": tld, "type": "domain_sub"}},
                 success_url=f"{FRONTEND_URL}/domeinen?payment=succes&session_id={{CHECKOUT_SESSION_ID}}",
                 cancel_url=f"{FRONTEND_URL}/domeinen?payment=geannuleerd",
