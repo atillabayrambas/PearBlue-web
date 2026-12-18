@@ -53,7 +53,7 @@ const HOSTING_PLANS = [
   },
   {
     key: "domain", icon: Globe, accent: "amber", payable: false,
-    price: "€9,95", period: { nl: "/jaar", en: "/yr" }, note: { nl: "vanaf", en: "from" },
+    price: "€6,95", period: { nl: "/jaar", en: "/yr" }, note: { nl: "vanaf", en: "from" },
     title: { nl: "Domeinen", en: "Domains" },
     tagline: { nl: "Alle TLD's — van .nl tot .com en .io.", en: "All TLDs — from .nl to .com and .io." },
     feats: {

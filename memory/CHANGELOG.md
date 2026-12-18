@@ -1,3 +1,6 @@
+## v0.8.3-Beta (2026-12-09)
+- **Domeinprijzen herzien op échte inkoop** (SIDN €4,38 / Openprovider Member), nu incl. btw en onder Strato: .nl €6,95, .de €6,95, .eu €7,95, .be €8,95, .com €14,95, .org €14,95, .net €15,95, .io €55. Marge ~20–30%. .info vervallen (verliesmaker). In DOMAIN_PRICES (domain_services.py) + DomainCheckPage "incl. btw" label + kaart op prijslijst.
+
 ## v0.8.2-Beta (2026-12-09)
 - **Domein-checker pagina** `/domeinen`: live beschikbaarheid via registry RDAP (9 TLD's), termijnkeuze 1/2/5 jr, Stripe-betaling, `domain_orders`-collectie. Registratie kort na betaling (handmatig tot een registrar-reseller-API is gewired — dan automatisch). endpoint: `POST /api/domains/check`, `POST /api/domains/checkout`, `GET /api/domains/status/{id}` in backend/domain_services.py. Domeinen-kaart linkt ernaar.
 

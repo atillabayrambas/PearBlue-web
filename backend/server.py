@@ -39,7 +39,7 @@ from cryptography.fernet import Fernet, InvalidToken
 
 # Single source of truth for the running app version. Displayed in footer, CMS
 # sidebar, changelog and the maintenance/coming-soon page. Bump on release.
-APP_VERSION = os.environ.get("APP_VERSION", "0.8.2-Beta")
+APP_VERSION = os.environ.get("APP_VERSION", "0.8.3-Beta")
 
 # Fernet cipher for encrypting integration secrets (Brevo API key, IMAP passwords)
 # Uses TOKEN_ENCRYPTION_KEY from env (already used by zoho_portal/stripe_payments)
@@ -2068,6 +2068,16 @@ async def public_changelog():
     v1.0 will be the official launch, dropping the -Beta suffix.
     """
     entries = [
+        {
+            "version": "0.8.3-Beta",
+            "date": "2026-12-09",
+            "type": "feature",
+            "highlights": [
+                "🏷️ **Domeinprijzen herzien op basis van échte inkoop** (SIDN/Openprovider, nov 2026) — nu als verkoopprijs **incl. btw** en onder Strato. `.nl €6,95/jaar` (was €9,95; Strato €7,20), `.de €6,95`, `.eu €7,95`, `.be €8,95`, `.com €14,95`, `.org €14,95`, `.net €15,95`, `.io €55`",
+                "🗑️ `.info` vervallen (verlengingsprijs ~€23 → verliesmaker)",
+                "💰 Marge ~20–30% boven wholesale-kostprijs (inkoop .nl ~€4,50–5,10 incl. btw)",
+            ],
+        },
         {
             "version": "0.8.2-Beta",
             "date": "2026-12-09",

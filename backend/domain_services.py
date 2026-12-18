@@ -23,14 +23,16 @@ def _cent(euro: float) -> int:
     return int(round(euro * 100))
 
 
-# Retail price per year per TLD (EUR) — easy to edit; wholesale/registrar markup
-# lives in Atilla's domain costs. registrar_ready=False until a registrar reseller
-# API (Openprovider/Gandi/OpenSRS) is wired, then registrations become automatic.
+# Retail price per year per TLD (EUR, INCL. 21% VAT) — consumer-facing, undercuts
+# Strato (e.g. .nl €7,20). Wholesale basis (Nov 2026): .nl SIDN €4,38 excl btw /
+# Openprovider Member cost-price (~€4,50–5,10 incl); .com ~€12,45 incl, .net ~€13,20,
+# .org ~€12,45, .eu ~€5,80, .de ~€4,60, .be ~€6,90, .io ~€46. Margin ~20–30% on top.
+# registrar_ready=False until a registrar reseller API is wired for auto-registration.
 DOMAIN_PRICES = {
-    "nl": 9.95, "com": 15.00, "net": 15.00, "be": 8.95, "eu": 8.95,
-    "org": 14.95, "info": 11.95, "de": 12.95, "io": 45.00,
+    "nl": 6.95, "de": 6.95, "eu": 7.95, "be": 8.95,
+    "com": 14.95, "org": 14.95, "net": 15.95, "io": 55.00,
 }
-DOMAIN_ORDER = ["nl", "com", "net", "be", "eu", "org", "info", "de", "io"]
+DOMAIN_ORDER = ["nl", "com", "net", "be", "eu", "org", "de", "io"]
 REGISTRAR_READY = False
 
 

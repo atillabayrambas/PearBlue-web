@@ -168,7 +168,7 @@ function DomainOrderModal({ domain, priceYearCents, terms, onClose, onStart, en 
             </div>
           </label>
           <div className="rounded-xl border border-app px-4 py-3 flex items-center justify-between gap-3">
-            <span className="text-xs uppercase tracking-widest text-muted-fg">{en ? "Total (excl. VAT)" : "Totaal (excl. btw)"}</span>
+            <span className="text-xs uppercase tracking-widest text-muted-fg">{en ? "Total (incl. VAT)" : "Totaal (incl. btw)"}</span>
             <span className="font-heading text-lg font-semibold text-strong">€{must(total)} / {en ? `yr` : `${years === 1 ? "jaar" : years + " jaar"}`}</span>
           </div>
           <button type="button" onClick={onStart} className="btn-primary w-full inline-flex items-center justify-center" data-testid="domain-checkout-confirm">
