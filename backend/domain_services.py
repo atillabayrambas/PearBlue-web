@@ -89,10 +89,12 @@ def make_domain_router(db) -> APIRouter:
         years = int(body.get("years") or 1)
         if years not in (1, 2, 5):
             raise HTTPException(422, "Kies een registratietermijn via ons scherm")
-        tld = str(body.get("tld") or "").lower()
-        if tld not in DOMAIN_PRICES:
+        # Parse the TLD from the full domain (client is not the source of truth).
+        fqdn = name
+        tld = next((t for t in DOMAIN_ORDER if fqdn.endswith(f".{t}")), None)
+        if not tld or tld not in DOMAIN_PRICES:
             raise HTTPException(400, "Unknown TLD")
-        fqdn = f"{name}.{tld}"
+        name = fqdn[: -(len(tld) + 1)]
         if not (2 <= len(name) <= 63) or not all(c.isalnum() or c == "-" for c in name):
             raise HTTPException(422, "Ongeldige domeinnaam")
         amount = _cent(DOMAIN_PRICES[tld]) * years
