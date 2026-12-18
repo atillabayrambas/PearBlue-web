@@ -1,3 +1,6 @@
+## v0.8.2-Beta (2026-12-09)
+- **Domein-checker pagina** `/domeinen`: live beschikbaarheid via registry RDAP (9 TLD's), termijnkeuze 1/2/5 jr, Stripe-betaling, `domain_orders`-collectie. Registratie kort na betaling (handmatig tot een registrar-reseller-API is gewired — dan automatisch). endpoint: `POST /api/domains/check`, `POST /api/domains/checkout`, `GET /api/domains/status/{id}` in backend/domain_services.py. Domeinen-kaart linkt ernaar.
+
 ## v0.8.1-Beta (2026-12-09)
 - **Activatie-stap bij betaling**: "Betaal nu" opent eerst een modal met domein/subdomein + onderwerp + mailboxadressen (per plan). Details → `hosting_orders` + Stripe-metadata (`provision`). Checkout weigert (422) zonder activatiegegevens. Domeinen nog niet betaalbaar (TLD-keuzer later).
 

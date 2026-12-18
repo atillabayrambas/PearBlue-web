@@ -119,6 +119,11 @@ const HostingSection = ({ en }) => {
                 {en ? "Pay now" : "Betaal nu"} <ArrowUpRight className="h-3.5 w-3.5" />
               </button>
             )}
+            {p.payable === false && (
+              <Link to="/domeinen" className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-amber-600 text-white px-4 py-2 text-xs font-semibold hover:bg-amber-500 transition" data-testid="hosting-choose-domain">
+                {en ? "Choose your domain" : "Kies jouw domein"} <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            )}
           </div>
         );
       })}

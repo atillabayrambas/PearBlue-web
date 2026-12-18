@@ -33,12 +33,13 @@ from zoho_portal import make_router as make_zoho_router
 from review_invites import scan_now as review_scan_now, start_background_poller as review_poller
 from imap_parser import sync_all as imap_sync_all, start_background_poller as imap_poller
 from stripe_payments import make_router as make_stripe_router
+from domain_services import make_domain_router
 from hero_uploads import make_router as make_hero_uploads_router
 from cryptography.fernet import Fernet, InvalidToken
 
 # Single source of truth for the running app version. Displayed in footer, CMS
 # sidebar, changelog and the maintenance/coming-soon page. Bump on release.
-APP_VERSION = os.environ.get("APP_VERSION", "0.8.1-Beta")
+APP_VERSION = os.environ.get("APP_VERSION", "0.8.2-Beta")
 
 # Fernet cipher for encrypting integration secrets (Brevo API key, IMAP passwords)
 # Uses TOKEN_ENCRYPTION_KEY from env (already used by zoho_portal/stripe_payments)
@@ -2067,6 +2068,16 @@ async def public_changelog():
     v1.0 will be the official launch, dropping the -Beta suffix.
     """
     entries = [
+        {
+            "version": "0.8.2-Beta",
+            "date": "2026-12-09",
+            "type": "feature",
+            "highlights": [
+                "🌐 **Nieuwe pagina: interactieve domein-checker** (`/domeinen`, Strato-stijl). Typ een naam en zie **live** welke extensies (.nl, .com, .net, .be, .eu, .org, .info, .de, .io) nog vrij of bezet zijn — via registry RDAP, dus échte realtime data",
+                "🛒 Beschikbaar domein → kies termijn (1/2/5 jaar) → direct betalen via Stripe. De order (`domain_orders`) wordt met domein + termijn + betaalstatus geregistreerd; registratie wordt kort na betaling uitgevoerd (handmatig zolang er nog geen registrar-reseller-API is — zodra die staat, wordt het automatisch)",
+                "🔗 De 'Domeinen'-kaart op de prijslijst linkt nu door naar de checker",
+            ],
+        },
         {
             "version": "0.8.1-Beta",
             "date": "2026-12-09",
@@ -4372,6 +4383,7 @@ async def admin_delete_pricing(item_id: str, current=Depends(require_admin)):
 app.include_router(api_router)
 app.include_router(make_zoho_router(db))
 app.include_router(make_stripe_router(db))
+app.include_router(make_domain_router(db))
 # Hero video uploads → mounted under /api/hero-videos. Uses the same
 # require_admin JWT guard as the rest of the CMS. Public streaming route
 # is intentionally unprotected so the marketing hero can render anonymously.
