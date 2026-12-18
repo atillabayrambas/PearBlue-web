@@ -1,3 +1,6 @@
+## v0.8.4-Beta (2026-12-09)
+- **Maandelijkse incasso voor domeinen**: klant kiest direct óf maandelijkse doorlopende SEPA-incasso (Stripe Subscription). Atilla betaalt registerkost jaarlijks vooruit → klant afschrijft maandelijks (jaarbedrag/12). `POST /api/domains/subscribe` + recurring price per TLD in `domain_subs`, webhook registreert betaald + subscription_id. Frontend: methode-keuze in DomainOrderModal. Voorbeeld .nl €0,58/mnd.
+
 ## v0.8.3-Beta (2026-12-09)
 - **Domeinprijzen herzien op échte inkoop** (SIDN €4,38 / Openprovider Member), nu incl. btw en onder Strato: .nl €6,95, .de €6,95, .eu €7,95, .be €8,95, .com €14,95, .org €14,95, .net €15,95, .io €55. Marge ~20–30%. .info vervallen (verliesmaker). In DOMAIN_PRICES (domain_services.py) + DomainCheckPage "incl. btw" label + kaart op prijslijst.
 

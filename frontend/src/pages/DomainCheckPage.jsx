@@ -36,11 +36,15 @@ export default function DomainCheckPage() {
   };
 
   const must = (cen) => (cen / 100).toFixed(2).replace(".", ",");
-  const startOrder = async () => {
+  const startOrder = async (method) => {
     const tld = order.domain.split(".").pop();
     try {
       const axios = (await import("axios")).default;
-      const r = await axios.post(`${API}/domains/checkout`, { domain: order.domain, tld, years: times });
+      const url = method === "monthly" ? `${API}/domains/subscribe` : `${API}/domains/checkout`;
+      const payload = method === "monthly"
+        ? { domain: order.domain, tld }
+        : { domain: order.domain, tld, years: times };
+      const r = await axios.post(url, payload);
       if (r.data?.checkout_url) window.location.href = r.data.checkout_url;
       else toast.error(en ? "Could not start checkout" : "Checkout starten mislukt");
     } catch (e) {
@@ -133,8 +137,10 @@ export default function DomainCheckPage() {
 
 function DomainOrderModal({ domain, priceYearCents, terms, onClose, onStart, en }) {
   const [years, setYears] = useState(1);
+  const [method, setMethod] = useState("direct"); // direct | monthly
   useBodyScrollLock(true);
   const must = (cen) => (cen / 100).toFixed(2).replace(".", ",");
+  const monthly = Math.max(50, Math.round(priceYearCents / 12));
   const total = priceYearCents * years;
   const tld = domain.split(".").pop().toUpperCase();
   return (
@@ -167,12 +173,26 @@ function DomainOrderModal({ domain, priceYearCents, terms, onClose, onStart, en 
               ))}
             </div>
           </label>
+          <label className="block">
+            <span className="text-xs uppercase tracking-widest text-muted-fg block mb-2">{en ? "Payment" : "Betaling"}</span>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => setMethod("direct")} className={`inline-flex items-center gap-1 rounded-full px-4 py-2 text-xs font-semibold transition ${method === "direct" ? "bg-pear-600 text-white" : "border border-app text-strong"}`} data-testid="domain-method-direct">
+                {en ? "Pay now (one-off)" : "Direct betalen (eenmalig)"}
+              </button>
+              <button type="button" onClick={() => setMethod("monthly")} className={`inline-flex items-center gap-1 rounded-full px-4 py-2 text-xs font-semibold transition ${method === "monthly" ? "bg-pear-600 text-white" : "border border-app text-strong"}`} data-testid="domain-method-monthly">
+                {en ? "Monthly direct debit" : "Maandelijkse incasso"} · €{must(monthly)}/mnd
+              </button>
+            </div>
+          </label>
           <div className="rounded-xl border border-app px-4 py-3 flex items-center justify-between gap-3">
-            <span className="text-xs uppercase tracking-widest text-muted-fg">{en ? "Total (incl. VAT)" : "Totaal (incl. btw)"}</span>
-            <span className="font-heading text-lg font-semibold text-strong">€{must(total)} / {en ? `yr` : `${years === 1 ? "jaar" : years + " jaar"}`}</span>
+            <span className="text-xs uppercase tracking-widest text-muted-fg">{method === "monthly" ? (en ? "Monthly (recurring)" : "Maandelijks (doorlopend)") : (en ? "Total (incl. VAT)" : "Totaal (incl. btw)")}</span>
+            <span className="font-heading text-lg font-semibold text-strong">€{must(method === "monthly" ? monthly : total)} {method === "monthly" ? (en ? "/mo" : "/mnd") : `/ ${years === 1 ? "jaar" : years + " jaar"}`}</span>
           </div>
-          <button type="button" onClick={onStart} className="btn-primary w-full inline-flex items-center justify-center" data-testid="domain-checkout-confirm">
-            {en ? "Go to payment" : "Naar betaling"} <ArrowUpRight className="h-4 w-4" />
+          <button type="button" onClick={() => onStart(method)} className="btn-primary w-full inline-flex items-center justify-center" data-testid="domain-checkout-confirm">
+            {method === "monthly"
+              ? (en ? "Authorise & start monthly" : "Machtiging & maandincasso")
+              : `${en ? "Go to payment" : "Naar betaling"} — €${must(total)}`}
+            <ArrowUpRight className="h-4 w-4" />
           </button>
           <p className="text-xs text-muted-fg">
             {en

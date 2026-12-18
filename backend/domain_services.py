@@ -52,6 +52,25 @@ def _rdap_available(name: str, tld: str):
 def make_domain_router(db) -> APIRouter:
     router = APIRouter(prefix="/api")
 
+    def _monthly_amount_cents(tld: str) -> int:
+        # Monthly incasso = annual retail / 12 (same margin, spread). Min €0,50.
+        return max(50, round(DOMAIN_PRICES[tld] * 100 / 12))
+
+    async def _get_recurring_price(tld: str) -> str:
+        rec = await db.dom_sub_prices.find_one({"tld": tld})
+        if rec:
+            return rec["price_id"]
+        prod = stripe.Product.create(name="PearBlue — domein abonnement (maandelijkse incasso)")
+        price = stripe.Price.create(
+            currency="eur",
+            unit_amount=_monthly_amount_cents(tld),
+            recurring={"interval": "month"},
+            product=prod.id,
+            nickname=f".{tld} — maandelijkse incasso",
+        )
+        await db.dom_sub_prices.update_one({"tld": tld}, {"$set": {"price_id": price.id}}, upsert=True)
+        return price.id
+
     @router.post("/domains/check")
     async def domains_check(request: Request):
         try:
@@ -125,6 +144,51 @@ def make_domain_router(db) -> APIRouter:
             "tld": tld,
             "years": years,
             "amount_cents": amount,
+            "currency": "eur",
+            "status": "initiated",
+            "payment_status": "pending",
+            "created_at": datetime.now(timezone.utc),
+            "updated_at": datetime.now(timezone.utc),
+        })
+        return {"checkout_url": session.url, "session_id": session.id}
+
+    @router.post("/domains/subscribe")
+    async def domains_subscribe(request: Request):
+        """Monthly incasso for a domain. Atilla pays the registry yearly; the client
+        signs a recurring SEPA direct-debit mandate and is charged monthly."""
+        if not STRIPE_SECRET_KEY:
+            raise HTTPException(503, "Stripe not configured")
+        try:
+            body = json.loads(await request.body())
+        except Exception:
+            raise HTTPException(422, "Invalid body")
+        fqdn = str(body.get("domain") or "").strip().lower()
+        tld = next((t for t in DOMAIN_ORDER if fqdn.endswith(f".{t}")), None)
+        if not tld or tld not in DOMAIN_PRICES:
+            raise HTTPException(400, "Unknown TLD")
+        name = fqdn[: -(len(tld) + 1)]
+        if not (2 <= len(name) <= 63) or not all(c.isalnum() or c == "-" for c in name):
+            raise HTTPException(422, "Ongeldige domeinnaam")
+        try:
+            price_id = await _get_recurring_price(tld)
+            session = stripe.checkout.Session.create(
+                mode="subscription",
+                payment_method_types=["sepa_debit", "card"],
+                line_items=[{"price": price_id, "quantity": 1}],
+                customer_creation="always",
+                subscription_data={"metadata": {"domain": fqdn, "tld": tld, "type": "domain_sub"}},
+                success_url=f"{FRONTEND_URL}/domeinen?payment=succes&session_id={{CHECKOUT_SESSION_ID}}",
+                cancel_url=f"{FRONTEND_URL}/domeinen?payment=geannuleerd",
+                locale="nl",
+                metadata={"domain": fqdn, "tld": tld, "type": "domain_sub"},
+            )
+        except stripe.error.StripeError as e:
+            raise HTTPException(500, f"Stripe subscribe failed: {e.user_message or str(e)}")
+        await db.domain_subs.insert_one({
+            "session_id": session.id,
+            "domain": fqdn,
+            "tld": tld,
+            "monthly_cents": _monthly_amount_cents(tld),
             "currency": "eur",
             "status": "initiated",
             "payment_status": "pending",

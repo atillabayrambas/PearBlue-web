@@ -396,6 +396,17 @@ def make_router(db) -> APIRouter:
                         "updated_at": datetime.now(timezone.utc),
                     }},
                 )
+            dsub = await db.domain_subs.find_one({"session_id": session_id})
+            if dsub and dsub.get("payment_status") != "paid":
+                await db.domain_subs.update_one(
+                    {"session_id": session_id},
+                    {"$set": {
+                        "status": "completed",
+                        "payment_status": "paid",
+                        "stripe_subscription_id": obj.get("subscription"),
+                        "updated_at": datetime.now(timezone.utc),
+                    }},
+                )
         elif t == "checkout.session.async_payment_succeeded":
             await db.payment_transactions.update_one(
                 {"session_id": session_id},

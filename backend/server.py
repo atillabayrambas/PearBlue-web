@@ -39,7 +39,7 @@ from cryptography.fernet import Fernet, InvalidToken
 
 # Single source of truth for the running app version. Displayed in footer, CMS
 # sidebar, changelog and the maintenance/coming-soon page. Bump on release.
-APP_VERSION = os.environ.get("APP_VERSION", "0.8.3-Beta")
+APP_VERSION = os.environ.get("APP_VERSION", "0.8.4-Beta")
 
 # Fernet cipher for encrypting integration secrets (Brevo API key, IMAP passwords)
 # Uses TOKEN_ENCRYPTION_KEY from env (already used by zoho_portal/stripe_payments)
@@ -2068,6 +2068,16 @@ async def public_changelog():
     v1.0 will be the official launch, dropping the -Beta suffix.
     """
     entries = [
+        {
+            "version": "0.8.4-Beta",
+            "date": "2026-12-09",
+            "type": "feature",
+            "highlights": [
+                "💳 **Maandelijkse incasso voor domeinen.** Klant kiest bij registratie tussen **direct betalen** (eenmalig) of **maandelijkse incasso** (doorlopende SEPA-machtiging). Bij incasso betaat PearBlue de jaarlijkse registerkost vooruit en schrijft de klant automatisch elke maand (jaarbedrag/12) af via Stripe-abonnement",
+                "🔁 Backend: `POST /api/domains/subscribe` (Stripe Subscription, SEPA direct debit), maandprijs per TLD als terugkerende Stripe-price, `domain_subs`-collectie; webhook registreert betaalde incasso's + subscription-id",
+                "📅 Voorbeeld .nl: €6,95/jaar direct → €0,58/mnd bij incasso",
+            ],
+        },
         {
             "version": "0.8.3-Beta",
             "date": "2026-12-09",
