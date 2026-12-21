@@ -282,6 +282,22 @@ PRICING_SEED = [
      "min_price": 70, "max_price": 70, "order": 110,
      "note_nl": "Testcases, regressietests, validatie in staging/productie",
      "note_en": "Test cases, regression tests, validation in staging/prod"},
+    # AI & Automatisering
+    {"service": "ai", "cat": "ai_agents", "nl": "AI-website met koppelingen & automatiseringen (Pear Credits)",
+     "en": "AI website with integrations & automations (Pear Credits)", "unit": "eenmalig",
+     "min_price": 350, "max_price": 350, "order": 10, "note_nl": "Setup", "note_en": "Setup"},
+    {"service": "ai", "cat": "ai_agents", "nl": "Pear Credits — prepaid AI-tegoed",
+     "en": "Pear Credits — prepaid AI balance", "unit": "per_maand",
+     "min_price": 29, "max_price": 149, "order": 20, "note_nl": "Betaal per gebruik", "note_en": "Pay per use"},
+    {"service": "ai", "cat": "ai_agents", "nl": "Eigen AI-assistent (setup)",
+     "en": "Your own AI assistant (setup)", "unit": "eenmalig", "min_price": 450, "max_price": 450, "order": 30},
+    {"service": "ai", "cat": "ai_agents", "nl": "Eigen AI-assistent (beheer)",
+     "en": "Your own AI assistant (management)", "unit": "per_maand", "min_price": 49, "max_price": 49, "order": 40},
+    {"service": "ai", "cat": "ai_agents", "nl": "AI Domotica — slimme automatisering (inrichting)",
+     "en": "AI Domotica — smart automation (setup)", "unit": "eenmalig", "min_price": 120, "max_price": 350, "order": 50},
+    {"service": "ai", "cat": "ai_agents", "nl": "Maatwerk AI-applicatie",
+     "en": "Custom AI application", "unit": "vanaf", "min_price": 500, "max_price": 500, "order": 60,
+     "note_nl": "Vanaf-prijs", "note_en": "Starting price"},
 ]
 
 
@@ -307,4 +323,6 @@ PRICING_CATEGORIES = [
      "en": "Endpoint protection (Bitdefender GravityZone)", "order": 20},
     {"key": "cyber_services", "service": "cyber", "nl": "Cybersecurity — services & onboarding",
      "en": "Cybersecurity — services & onboarding", "order": 30},
+    # AI
+    {"key": "ai_agents", "service": "ai", "nl": "AI & Automatisering", "en": "AI & Automation", "order": 10},
 ]

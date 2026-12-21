@@ -1,3 +1,7 @@
+## v0.8.7-Beta (2026-12-09)
+- **AI als 4e dienst**: eigen tab (SERVICES + SERVICE_ICON + calculator-bucket + /4-veralgemeniseerd), Services-pagina AI-sectie, AI-prijsdata in seed + live DB geseed (categorie ai_agents + 6 items o.a. Pear Credits). 
+- **Geheime video/foto-prijslijst**: `/video-prijslijst?key=vb-8f3c9d2a-7e41-4f5b` (VideoPriceSecretPage, noindex, niet in navigatie).
+
 ## v0.8.6-Beta (2026-12-09)
 - **Prijslijst: Hosting & Domeinen = platte lijst, geen bestel/betaal-knoppen** (PricingListPage HostingSection). Prijzen incl. btw; registratie/admin via registrar-account, niet publieke checkout. Checkout-modal blijft als dode code (niet gerenderd).
 

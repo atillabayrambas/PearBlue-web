@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Calculator, Globe, Server, ShieldCheck, ArrowRight, Info, Save, Share2, X, Check, Cloud, HardDrive, Mail, Layers, BadgePercent, ArrowUpRight } from "lucide-react";
+import { Calculator, Globe, Server, ShieldCheck, ArrowRight, Info, Save, Share2, X, Check, Cloud, HardDrive, Mail, Layers, BadgePercent, ArrowUpRight, Bot } from "lucide-react";
 import { toast } from "sonner";
 import { useLang } from "../i18n/LanguageContext";
 import { usePageSeo } from "../hooks/usePageSeo";
@@ -9,7 +9,7 @@ import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 import { FALLBACK_CATEGORIES, loadPricingCatalog, priceLabel, smartAverage, effectiveUnitPrice, volumeDiscountFor, SERVICES } from "../data/pricing";
 import { FeedbackWidget } from "../components/FeedbackWidget";
 
-const SERVICE_ICON = { web: Globe, ict: Server, cyber: ShieldCheck };
+const SERVICE_ICON = { web: Globe, ict: Server, cyber: ShieldCheck, ai: Bot };
 
 const H1 = ({ children }) => <h1 className="font-heading text-4xl sm:text-5xl font-medium text-strong mb-4">{children}</h1>;
 const H2 = ({ children }) => <h2 className="font-heading text-2xl sm:text-3xl font-semibold text-strong mt-12 mb-4">{children}</h2>;
@@ -351,7 +351,7 @@ function CalculatorModal({ catalog, onClose }) {
   const itemsByCat = (catKey) => PRICING.filter((it) => it.cat === catKey);
 
   const totals = useMemo(() => {
-    const buckets = { web: { oneOff: 0, monthly: 0, hourly: 0 }, ict: { oneOff: 0, monthly: 0, hourly: 0 }, cyber: { oneOff: 0, monthly: 0, hourly: 0 } };
+    const buckets = { web: { oneOff: 0, monthly: 0, hourly: 0 }, ict: { oneOff: 0, monthly: 0, hourly: 0 }, cyber: { oneOff: 0, monthly: 0, hourly: 0 }, ai: { oneOff: 0, monthly: 0, hourly: 0 } };
     const byCat = {}; // { catKey: { oneOff, monthly, hourly } }
     const chosen = []; // { id, label, qty, unit, price, cat }
     for (const item of PRICING) {
@@ -600,9 +600,9 @@ function CalculatorModal({ catalog, onClose }) {
         {/* Combined totals footer — compact 3-col grid on all screens so the list stays visible */}
         <footer className="border-t border-app px-3 sm:px-4 py-2.5 sm:py-3 bg-pear-50/50 dark:bg-slate-800 shrink-0">
           <div className="text-[10px] uppercase tracking-widest text-muted-fg mb-1.5">
-            {lang === "en" ? `Combined (${totals.activeSvcs.length || 0}/3 services)` : `Gecombineerd (${totals.activeSvcs.length || 0}/3 diensten)`}
+            {lang === "en" ? `Combined (${totals.activeSvcs.length || 0}/${SERVICES.length} services)` : `Gecombineerd (${totals.activeSvcs.length || 0}/${SERVICES.length} diensten)`}
           </div>
-          <div className="grid grid-cols-3 gap-1.5 sm:gap-2 text-[10px] sm:text-xs">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2 text-[10px] sm:text-xs">
             <div className="rounded-lg border border-app bg-white/50 dark:bg-slate-900/50 p-1.5 sm:p-2.5" data-testid="pricing-calc-col-oneoff">
               <div className="text-[9px] sm:text-[10px] uppercase tracking-widest text-muted-fg mb-1">{lang === "en" ? "One-off" : "Eenmalig"}</div>
               <div className="flex justify-between gap-1"><span className="text-muted-fg hidden sm:inline">{lang === "en" ? "Subtotal" : "Subtotaal"}</span><span className="font-mono text-strong truncate" data-testid="pricing-calc-subtotal">{money(totals.combined.subtotal)}</span></div>

@@ -40,7 +40,7 @@ from cryptography.fernet import Fernet, InvalidToken
 
 # Single source of truth for the running app version. Displayed in footer, CMS
 # sidebar, changelog and the maintenance/coming-soon page. Bump on release.
-APP_VERSION = os.environ.get("APP_VERSION", "0.8.6-Beta")
+APP_VERSION = os.environ.get("APP_VERSION", "0.8.7-Beta")
 
 # Fernet cipher for encrypting integration secrets (Brevo API key, IMAP passwords)
 # Uses TOKEN_ENCRYPTION_KEY from env (already used by zoho_portal/stripe_payments)
@@ -2069,6 +2069,15 @@ async def public_changelog():
     v1.0 will be the official launch, dropping the -Beta suffix.
     """
     entries = [
+        {
+            "version": "0.8.7-Beta",
+            "date": "2026-12-09",
+            "type": "feature",
+            "highlights": [
+                "🤖 **AI & Automatisering als 4e dienst** — eigen tab op de prijslijst + sectie op de Diensten-pagina. Incl. AI-gedreven website met koppelingen & automatiseringen op basis van **Pear Credits**, eigen AI-assistent, **AI Domotica** en maatwerk AI-applicaties. Prijslijst gevuld (o.a. Pear Credits €29–149/mnd)",
+                "🔒 **Geheime video/fotografie-prijslijst** — op `/video-prijslijst?key=…` (niet in navigatie, noindex). Voor onderlinge klant-afspraken, niet publiek",
+            ],
+        },
         {
             "version": "0.8.6-Beta",
             "date": "2026-12-09",

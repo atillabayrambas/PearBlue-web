@@ -36,6 +36,7 @@ export const FALLBACK_CATEGORIES = [
   { key: "cybersecurity", service: "cyber", nl: "Website-bescherming", en: "Website protection", order: 10 },
   { key: "cyber_endpoint", service: "cyber", nl: "Endpoint bescherming (Bitdefender GravityZone)", en: "Endpoint protection (Bitdefender GravityZone)", order: 20 },
   { key: "cyber_services", service: "cyber", nl: "Cybersecurity — services & onboarding", en: "Cybersecurity — services & onboarding", order: 30 },
+  { key: "ai_agents", service: "ai", nl: "AI & Automatisering", en: "AI & Automation", order: 10 },
 ];
 
 // Empty fallback — the API is the source of truth. Keeps the tables blank
@@ -53,6 +54,7 @@ export const SERVICES = [
   { key: "web", nl: "Website & Media", en: "Website & Media" },
   { key: "ict", nl: "ICT-diensten", en: "ICT services" },
   { key: "cyber", nl: "Cybersecurity", en: "Cybersecurity" },
+  { key: "ai", nl: "AI & Automatisering", en: "AI & Automation" },
 ];
 
 // Human-readable unit label used everywhere.

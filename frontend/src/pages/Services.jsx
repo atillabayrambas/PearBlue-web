@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Globe, Server, ShieldCheck, Check, ArrowRight } from "lucide-react";
+import { Globe, Server, ShieldCheck, Check, ArrowRight, Bot } from "lucide-react";
 import { useLang } from "../i18n/LanguageContext";
 import { usePageSeo } from "../hooks/usePageSeo";
 import { PricingTables } from "../components/PricingTables";
@@ -123,12 +123,39 @@ const SERVICES = {
           en: "We believe in transparency and flexibility. That's why you pay per active machine — no hidden fees or complicated contractual obligations. You're not locked into long contracts or unnecessary notice periods. You only pay for the security you actually use, and can easily scale up or down as needs change. Maximum freedom and control over your budget, without compromising security quality." } },
     ],
   },
+  ai: {
+    key: "ai",
+    icon: Bot,
+    priceFrom_nl: "Per gebruik (Pear Credits)",
+    priceFrom_en: "Per use (Pear Credits)",
+    hero_img: IMG.monitor,
+    title_nl: "AI & Automatisering",
+    title_en: "AI & Automation",
+    subtitle_nl: "AI-gedreven websites, een eigen AI-assistent, domotica en maatwerk AI-apps.",
+    subtitle_en: "AI-driven websites, your own AI assistant, domotica and custom AI apps.",
+    intro_nl: "Ontsluit AI voor jouw bedrijf — betaal per gebruik met Pear Credits.",
+    intro_en: "Unlock AI for your business — pay per use with Pear Credits.",
+    items: [
+      { title: { nl: "AI-website & automatiseringen", en: "AI website & automations" }, img: IMG.uiux,
+        desc: { nl: "Een AI-gedreven website met onbeperkt koppelbare integraties en automatiseringsflows. Content die zichzelf bijwerkt, chatbots, slimme formulieren en koppelingen met je tools — alles aangestuurd op basis van Pear Credits (prepaid AI-tegoed).",
+          en: "An AI-driven website with endlessly connectable integrations and automation flows. Self-updating content, chatbots, smart forms and tool integrations — all powered by Pear Credits (prepaid AI balance)." } },
+      { title: { nl: "Eigen AI-assistent", en: "Your own AI assistant" }, img: IMG.cloud,
+        desc: { nl: "Een privé AI-assistent voor jou of je klanten, gekoppeld aan jullie eigen documenten en systemen. Veilig, onder jullie merk, in te zetten voor support, interne kennis en dagelijkse taken.",
+          en: "A private AI assistant for you or your clients, connected to your own documents and systems. Secure, under your brand, for support, internal knowledge and daily tasks." } },
+      { title: { nl: "AI Domotica", en: "AI Domotica" }, img: IMG.workplace,
+        desc: { nl: "Slim huis- en kantoorautomatisering: spraakgestuurde routines, energie-optimalisatie en koppelingen tussen je sensoren, verlichting en apparatuur — geregeld via AI.",
+          en: "Smart home & office automation: voice-driven routines, energy optimisation and integrations between your sensors, lighting and equipment — orchestrated with AI." } },
+      { title: { nl: "AI-applicaties", en: "AI applications" }, img: IMG.audit,
+        desc: { nl: "Maatwerk AI-toepassingen voor jouw processen: van geautomatiseerde rapportage en data-inzichten tot documentverwerking en slimme workflows, gebouwd op jouw uitgangspunt.",
+          en: "Custom AI applications for your processes: from automated reporting and data insights to document processing and smart workflows, built around your needs." } },
+    ],
+  },
 };
 
 export default function Services() {
   const { t, lang } = useLang();
   usePageSeo({ title: "Diensten", description: "IT Platform (vanaf €100), Media Website (vanaf €200) en Cybersecurity Bitdefender GravityZone (vanaf €5 p/machine p/maand).", path: "/diensten" });
-  const services = [SERVICES.ict, SERVICES.media, SERVICES.cyber];
+  const services = [SERVICES.ict, SERVICES.media, SERVICES.cyber, SERVICES.ai];
 
   return (
     <div data-testid="page-services">
@@ -184,7 +211,7 @@ export default function Services() {
                     {t("servicesPage.cta")} <ArrowRight className="h-4 w-4" />
                   </Link>
                   <Link
-                    to={`/prijslijst?tab=${svc.key === "ict" ? "ict" : svc.key === "cyber" ? "cyber" : "web"}`}
+                    to={`/prijslijst?tab=${svc.key === "ict" ? "ict" : svc.key === "cyber" ? "cyber" : svc.key === "ai" ? "ai" : "web"}`}
                     className="btn-secondary"
                     data-testid={`services-pricelist-${svc.key}`}
                   >
