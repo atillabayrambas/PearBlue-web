@@ -35,6 +35,7 @@ from imap_parser import sync_all as imap_sync_all, start_background_poller as im
 from stripe_payments import make_router as make_stripe_router
 from domain_services import make_domain_router
 from hero_uploads import make_router as make_hero_uploads_router
+from ai_provider import make_router as make_ai_provider_router
 from cryptography.fernet import Fernet, InvalidToken
 
 # Single source of truth for the running app version. Displayed in footer, CMS
@@ -4421,6 +4422,7 @@ app.include_router(api_router)
 app.include_router(make_zoho_router(db))
 app.include_router(make_stripe_router(db))
 app.include_router(make_domain_router(db))
+app.include_router(make_ai_provider_router(db))
 # Hero video uploads → mounted under /api/hero-videos. Uses the same
 # require_admin JWT guard as the rest of the CMS. Public streaming route
 # is intentionally unprotected so the marketing hero can render anonymously.
