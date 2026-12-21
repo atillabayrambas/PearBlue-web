@@ -23,7 +23,7 @@ from fastapi import APIRouter, HTTPException, UploadFile, File, Header
 from pydantic import BaseModel
 
 OCR_KEY = os.environ.get("OPENROUTER_API_KEY", "")
-OCR_FREE_MODEL = os.environ.get("OCR_FREE_MODEL", "nvidia/nemotron-3.5-super-vl:free")
+OCR_FREE_MODEL = os.environ.get("OCR_FREE_MODEL", "google/gemma-4-26b-a4b-it:free")
 OCR_PAID_MODEL = os.environ.get("OCR_PAID_MODEL", "google/gemini-omni-1.2-flash")
 OCR_MODELS = [m.strip() for m in os.environ.get(
     "OCR_MODELS", f"{OCR_FREE_MODEL},{OCR_PAID_MODEL}").split(",") if m.strip()]
