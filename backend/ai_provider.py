@@ -69,6 +69,19 @@ async def _pdf_first_page_png(raw: bytes) -> bytes | None:
         return None
 
 
+async def _pdf_text(raw: bytes) -> str:
+    """Tekstlaag van een PDF halen (pypdf) — fallback voor digitale PDF's die
+    geen image-conversie nodig hebben en voor als pypdfium2 ontbreekt."""
+    try:
+        import io
+        from pypdf import PdfReader  # type: ignore
+        r = PdfReader(io.BytesIO(raw))
+        txt = "\n".join((pg.extract_text() or "") for pg in r.pages[:5])
+        return txt.strip()
+    except Exception:
+        return ""
+
+
 async def _call_model(content: list, model: str) -> dict:
     payload = {
         "model": model,
@@ -154,6 +167,7 @@ def make_router(db):
 
         fn_l = fn.lower()
         payload_b64 = None; mime = ""
+        pdf_text = ""
         if fn_l.endswith((".jpg", ".jpeg", ".png", ".webp")):
             mime = "image/png" if fn_l.endswith((".png", ".webp")) else "image/jpeg"
             payload_b64 = base64.b64encode(raw).decode()
@@ -161,8 +175,12 @@ def make_router(db):
             png = await _pdf_first_page_png(raw)
             if png:
                 mime = "image/png"; payload_b64 = base64.b64encode(png).decode()
+            else:
+                pdf_text = await _pdf_text(raw)  # digitale PDF zonder image-conversie
         if payload_b64:
             content = [{"type": "image_url", "image_url": {"url": f"data:{mime};base64,{payload_b64}"}}]
+        elif pdf_text:
+            content = [{"type": "text", "text": f"Bon/invoice-tekst:\n{pdf_text[:6000]}"}]
         else:
             return {"ok": False, "reason": "Kon geen afbeelding of leesbare tekst uit dit bestand halen."}
 

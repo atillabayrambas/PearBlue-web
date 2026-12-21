@@ -29,3 +29,5 @@ emergentintegrations==0.2.0
 resend>=2.0.0
 stripe==14.4.1
 itsdangerous>=2.1.2
+pypdfium2>=4.30.0
+pypdf>=4.0.0
