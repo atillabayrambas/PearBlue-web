@@ -130,9 +130,18 @@ async def _call_model(content: list, model: str) -> dict:
         tax = 21
     if tax not in (0, 6, 9, 21):
         tax = 21
+    vendor = str(data.get("vendor") or "").strip()
+    # STRENG: als een verplicht veld ontbreekt, geef een fout i.p.v. akkoord
+    # met een leeg bedrag — anders boekt de gebruiker een bon zonder bedrag.
+    if amount <= 0:
+        return {"ok": False,
+                "reason": "Het bedrag is niet uitgelezen. Controleer of het totaalbedrag duidelijk leesbaar is op de bon."}
+    if not vendor:
+        return {"ok": False,
+                "reason": "De leverancier is niet uitgelezen. Zorg dat de bedrijfsnaam goed leesbaar is op de bon."}
     return {
         "ok": True, "amount": amount, "tax_rate": tax,
-        "vendor": str(data.get("vendor") or "").strip(),
+        "vendor": vendor,
         "description": str(data.get("description") or "").strip(),
         "ref": str(data.get("ref") or "").strip(), "model": model,
     }
@@ -214,14 +223,50 @@ def make_router(db):
         return result
 
     @router.get("/credits")
-    async def ai_credits(x_pear_service_token: str = Header(default="")):
+    async def ai_credits(x_pear_service_token: str = Header(default=""), detail: str = "0"):
+        """Pear-credits-potje van deze client. detail=1 geeft de volledige
+        historie (gebruik + bijvullingen) voor de credits-pagina."""
         client = await _resolve_client(x_pear_service_token)
         if not client:
             raise HTTPException(401, "Ongeldig service-token.")
         doc = await db.pear_ai_credits.find_one({"client": client})
-        return {"client": client,
-                "balance": (doc or {}).get("balance", 0),
-                "unit": "1 credit = 1 cent",
-                "history_count": len((doc or {}).get("history", []))}
+        history = (doc or {}).get("history", [])
+        out = {"client": client,
+               "balance": (doc or {}).get("balance", 0),
+               "unit": "1 credit = 1 cent",
+               "history_count": len(history)}
+        if detail == "1":
+            out["history"] = history[-200:]  # laatste 200 gebeurtenissen
+        return out
+
+    @router.post("/credits/topup")
+    async def ai_credits_topup(
+        x_pear_service_token: str = Header(default=""),
+        body: dict | None = None,
+    ):
+        """Bijvullen van het potje (markering 'opgeladen via PearBlue').
+        In productie koppel je hier een PearBlue-betaalstap; voor nu logt hij
+        de bijvulling in de historie zodat de credits-pagina hem toont."""
+        client = await _resolve_client(x_pear_service_token)
+        if not client:
+            raise HTTPException(401, "Ongeldig service-token.")
+        body = body or {}
+        try:
+            amount = int(body.get("amount", 0))
+        except Exception:
+            amount = 0
+        if amount <= 0:
+            raise HTTPException(400, "Bedrag moet > 0 zijn (in credits).")
+        now = datetime.now(timezone.utc).isoformat()
+        await db.pear_ai_credits.update_one(
+            {"client": client},
+            {"$inc": {"balance": amount},
+             "$push": {"history": {"at": now, "kind": "topup",
+                                   "amount": amount, "note": "Opgeladen via PearBlue"}}},
+            upsert=True,
+        )
+        doc = await db.pear_ai_credits.find_one({"client": client})
+        return {"ok": True, "balance": (doc or {}).get("balance", 0),
+                "topup": {"at": now, "amount": amount}}
 
     return router
