@@ -36,11 +36,12 @@ from stripe_payments import make_router as make_stripe_router
 from domain_services import make_domain_router
 from hero_uploads import make_router as make_hero_uploads_router
 from ai_provider import make_router as make_ai_provider_router
+from peary_chat import make_router as make_peary_router
 from cryptography.fernet import Fernet, InvalidToken
 
 # Single source of truth for the running app version. Displayed in footer, CMS
 # sidebar, changelog and the maintenance/coming-soon page. Bump on release.
-APP_VERSION = os.environ.get("APP_VERSION", "0.8.7-Beta")
+APP_VERSION = os.environ.get("APP_VERSION", "0.8.8-Beta")
 
 # Fernet cipher for encrypting integration secrets (Brevo API key, IMAP passwords)
 # Uses TOKEN_ENCRYPTION_KEY from env (already used by zoho_portal/stripe_payments)
@@ -4432,6 +4433,7 @@ app.include_router(make_zoho_router(db))
 app.include_router(make_stripe_router(db))
 app.include_router(make_domain_router(db))
 app.include_router(make_ai_provider_router(db))
+app.include_router(make_peary_router(db))
 # Hero video uploads → mounted under /api/hero-videos. Uses the same
 # require_admin JWT guard as the rest of the CMS. Public streaming route
 # is intentionally unprotected so the marketing hero can render anonymously.

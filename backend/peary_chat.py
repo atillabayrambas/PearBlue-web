@@ -1,0 +1,226 @@
+"""Peary — PearBlue AI-assistent (versiechat via OpenRouter/Deepseek).
+
+Peary is een floating AI-chatwidget op de PearBlue-site. Werkt op Pear
+Credits: per bericht wordt de werkelijke OpenRouter-kost (uit usage.total_cost)
+afgeschreven, vermenigvuldigd met PEARY_MARGIN (standaard 2.0 => 100% marge,
+dus prijs = 2x de OpenRouter-kost).
+
+Als Peary het niet zelf kan oplossen (nodig: rechten van Atilla), dan:
+  1. post hij een ticket naar het Discord-kanaal (PEARY_DISCORD_CHANNEL) met
+     ping naar Atilla;
+  2. krijgt de gebruiker 90% van de afgeschreven credits terug.
+
+1 credit = 1 eurocent (zelfde conventie als de rest van pear_ai_credits).
+De balans van client "peary" staat in pear_ai_credits.
+"""
+import os
+import json
+import time
+from collections import defaultdict, deque
+from datetime import datetime, timezone
+
+import httpx
+from fastapi import APIRouter, HTTPException, Header, Request
+from pydantic import BaseModel
+
+OCR_KEY = os.environ.get("OPENROUTER_API_KEY", "")
+DISCORD_TOKEN = os.environ.get("DISCORD_BOT_TOKEN", "")
+ATILLA_ID = os.environ.get("ATILLA_USER_ID", "437936756302807040")
+DISCORD_CHANNEL = os.environ.get("PEARY_DISCORD_CHANNEL", "1581091025819017276")
+
+PEARY_MODEL = os.environ.get("PEARY_MODEL", "deepseek/deepseek-v4-flash-0731")
+PEARY_MARGIN = float(os.environ.get("PEARY_MARGIN", "2.0"))       # 2.0 = 100% marge
+EUR_PER_USD = float(os.environ.get("PEARY_EUR_PER_USD", "0.90"))   # usd -> eur
+REFUND_RATE = float(os.environ.get("PEARY_REFUND", "0.90"))        # 90% terug bij escalatie
+MAX_HISTORY = int(os.environ.get("PEARY_MAX_HISTORY", "12"))
+MIN_BALANCE = int(os.environ.get("PEARY_MIN_BALANCE", "10"))
+PEARY_RATE = int(os.environ.get("PEARY_RATE_PER_MIN", "10"))
+PEARY_RATE_WINDOW = 60.0
+
+# Abuse-guard: het widget service-token zit in de publieke bundle, dus limiteren
+# we per IP. De credits-pot blijft daarmee beschermd tegen een spambericht-lawine.
+_RATECHECK: dict[str, deque] = defaultdict(deque)
+
+
+def _rate_ok(ip: str) -> bool:
+    now = time.time()
+    dq = _RATECHECK[ip]
+    while dq and now - dq[0] > PEARY_RATE_WINDOW:
+        dq.popleft()
+    if len(dq) >= PEARY_RATE:
+        return False
+    dq.append(now)
+    return True
+
+SYSTEM_PROMPT = """Je bent **Peary**, de AI-assistent van PearBlue (nl/be, één assistent voor website-gebruikers en bezoekers).
+
+Je helpt vooral met website-problemen en vragen over PearBlue: websites, hosting, domeinen, mail, AI-diensten, prijzen, Pear Credits, en hoe iets werkt. Antwoord in de taal van de gebruiker (NL of EN), vriendelijk en to-the-point, korte markdown waar nuttig.
+
+Je hebt wél grenzen: voer zelf geen account-/betalings-, juridische- of beheersacties uit en verzin geen toegang. Als een vraag jouw eigen rechten overstijgt (je hebt bijvoorbeeld een inlog, te betalen factuur-ding, domein-registratie, of een beoordeling nodig die alleen de eigenaar kan doen), of als je het antwoord niet weet en het ook niet op verantwoorde wijze kunt uitleggen, dan zet je escalated=true.
+
+Antwoord ALTIJD uitsluitend in dit JSON-object (geen tekst eromheen):
+{
+  "answer": "het antwoord voor de gebruiker (markdown)",
+  "escalated": true/false,
+  "reason": "alleen bij escalated=true: kort en concreet waarom dit door de eigenaar/Atilla moet worden opgepakt en wat hij moet doen. Anders lege string."
+}
+"""
+
+
+class ChatIn(BaseModel):
+    message: str
+    history: list[dict] | None = None
+
+
+async def _call_peary(messages: list[dict]) -> dict:
+    payload = {
+        "model": PEARY_MODEL,
+        "messages": messages,
+        "temperature": 0.3,
+        "max_tokens": 900,
+        "response_format": {"type": "json_object"},
+    }
+    try:
+        async with httpx.AsyncClient(timeout=120) as c:
+            r = await c.post(
+                "https://openrouter.ai/api/v1/chat/completions",
+                headers={"Authorization": f"Bearer {OCR_KEY}", "Content-Type": "application/json"},
+                json=payload,
+            )
+    except Exception as e:
+        return {"ok": False, "reason": f"Peary-aanroep mislukt: {str(e)[:100]}"}
+    if r.status_code != 200:
+        return {"ok": False, "reason": f"Peary-service fout (HTTP {r.status_code})."}
+    try:
+        data = r.json()
+        content = data["choices"][0]["message"]["content"]
+        usage = data.get("usage") or {}
+        cost_usd = float(usage.get("total_cost") or 0.0)
+    except Exception:
+        return {"ok": False, "reason": "Peary gaf geen bruikbaar antwoord."}
+    cleaned = content.strip()
+    if "```json" in cleaned:
+        cleaned = cleaned.split("```json", 1)[1].split("```", 1)[0].strip()
+    elif "```" in cleaned:
+        cleaned = cleaned.split("```")[1]
+    try:
+        parsed = json.loads(cleaned)
+    except Exception:
+        # fallback: probeer eerste JSON-blok
+        s = cleaned.find("{"); e = cleaned.rfind("}")
+        if s == -1 or e == -1:
+            return {"ok": False, "reason": "Peary gaf geen JSON terug."}
+        try:
+            parsed = json.loads(cleaned[s:e + 1])
+        except Exception:
+            return {"ok": False, "reason": "Peary gaf geen bruikbaar antwoord."}
+    return {
+        "ok": True,
+        "answer": str(parsed.get("answer") or "").strip(),
+        "escalated": bool(parsed.get("escalated")),
+        "reason": str(parsed.get("reason") or "").strip(),
+        "cost_usd": cost_usd,
+    }
+
+
+async def _credit_charge(db, client: str, credits: int, kind: str, model: str, was_refund: bool = False):
+    """Via $inc afschrijven/bijschrijven + history-entry. negatief? nee, credits is pos."
+    kind: 'chat', 'refund'. Return nieuwe balans."""
+    now = datetime.now(timezone.utc).isoformat()
+    upd = await db.pear_ai_credits.update_one(
+        {"client": client},
+        {"$inc": {"balance": credits},
+         "$push": {"history": {"at": now, "kind": kind, "cost": abs(credits),
+                               "model": model}}},
+        upsert=True,
+    )
+    doc = await db.pear_ai_credits.find_one({"client": client})
+    return (doc or {}).get("balance", 0)
+
+
+async def _post_discord_ticket(client_msg: str, reason: str) -> bool:
+    if not DISCORD_TOKEN:
+        return False
+    content = (
+        "🧠 **Peary → mens (Atilla)**\n"
+        "Een website-gebruiker kon Peary niet via het zelfstandige traject verder helpen en dit heeft jouw rechten nodig.\n\n"
+        f"**Probleem van de gebruiker:**\n{client_msg[:400]}\n\n"
+        f"**Waarom Peary het niet kan:**\n{reason[:400] or 'niet gespecificeerd'}\n\n"
+        f"De credits van deze gebruiker zijn voor 90% terugbetaald.\n<@{ATILLA_ID}>"
+    )
+    try:
+        async with httpx.AsyncClient(timeout=20) as c:
+            r = await c.post(
+                f"https://discord.com/api/v10/channels/{DISCORD_CHANNEL}/messages",
+                headers={"Authorization": f"Bot {DISCORD_TOKEN}", "Content-Type": "application/json"},
+                json={"content": content},
+            )
+        return r.status_code in (200, 201)
+    except Exception:
+        return False
+
+
+def make_router(db):
+    router = APIRouter(prefix="/api/peary", tags=["peary"])
+
+    @router.post("/chat")
+    async def peary_chat(
+        body: ChatIn,
+        request: Request,
+        x_pear_service_token: str = Header(default=""),
+    ):
+        if not OCR_KEY:
+            raise HTTPException(503, "PearBlue AI-provider niet geconfigureerd (OPENROUTER_API_KEY ontbreekt).")
+        if not x_pear_service_token:
+            raise HTTPException(401, "Service-token ontbreekt.")
+        client_ip = (request.client.host if request.client else "?")
+        if not _rate_ok(client_ip):
+            raise HTTPException(429, "Te veel berichten tegelijk. Wacht een momentje en probeer het opnieuw.")
+        if not body.message or not body.message.strip():
+            raise HTTPException(400, "Leeg bericht.")
+        # client resolven (elke geldige pear_ai_clients-client mag, incl. 'peary')
+        cdoc = await db.pear_ai_clients.find_one({"service_token": x_pear_service_token})
+        if not cdoc:
+            raise HTTPException(401, "Ongeldig service-token.")
+        client = cdoc.get("client") or "peary"
+
+        pot = await db.pear_ai_credits.find_one({"client": client})
+        balance = (pot or {}).get("balance", 0)
+        if balance < MIN_BALANCE:
+            raise HTTPException(402, "Pear Credits zijn bijna op.")
+
+        history = (body.history or [])[:MAX_HISTORY]
+        messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+        for h in history:
+            if h.get("role") in ("user", "assistant") and h.get("content"):
+                messages.append({"role": h["role"], "content": str(h["content"])[:2000]})
+        messages.append({"role": "user", "content": body.message.strip()[:3000]})
+
+        result = await _call_peary(messages)
+        if not result.get("ok"):
+            raise HTTPException(502, result.get("reason", "Peary fout."))
+
+        # 100% marge: prijs = MARGIN x OpenRouter-kost
+        eur_cost = result["cost_usd"] * EUR_PER_USD
+        charged = max(1, __import__("math").ceil(PEARY_MARGIN * eur_cost * 100))
+
+        balance = await _credit_charge(db, client, -charged, "chat", PEARY_MODEL)
+        escalated = result["escalated"]
+
+        # Escalatie -> Discord-ticket + 90% creditering van de gebruiker
+        escalated_posted = False
+        if escalated:
+            escalated_posted = await _post_discord_ticket(body.message.strip()[:400], result["reason"])
+            refund = max(1, round(charged * REFUND_RATE))
+            balance = await _credit_charge(db, client, refund, "refund", PEARY_MODEL)
+
+        return {
+            "answer": result["answer"],
+            "escalated": escalated,
+            "reason": result["reason"],
+            "escalated_posted": escalated_posted,
+            "credits_used": charged,
+            "credits_left": balance,
+        }
+
+    return router

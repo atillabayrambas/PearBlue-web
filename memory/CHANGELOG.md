@@ -52,3 +52,10 @@ Testing: iteration_8.json — 25/25 backend, 100% frontend.
 - **P2** — Pagination on `/api/reviews` and `/api/reviews/all`.
 - **P2** — Attach `pearblue.nl` domain to Resend for deliverability.
 - **P3** — Blog/news section + newsletter signup.
+
+## v0.8.8-Beta (2026-12-09)
+- **Peary AI-assistent (widget)**: zwevend 🍐-icoontje rechtsonder, overal op de site, chatgesprek overleeft herladen (localStorage). Vervangt de oude "Pear"-chatbot.
+- **PearCredits-meter**: elke vraag kost 1 credit = 1 cent; prijs = 2x OpenRouter-kost (100% marge, vanuit usage.total_cost). Pot geseed (10000 credits = €100), balans zichtbaar in de widget.
+- **Model**: OpenRouter deepseek-v4-flash-0731 (dezelfde als Hermes).
+- **Escalatie → Discord**: kan Peary het niet zelf (heeft het rechten van Atilla nodig) → ticket naar kanaal sz-ladybarber met ping naar Atilla + gebruiker krijgt 90% van de credits terug.
+- **Abuse-guard**: per-IP rate-limit (10 berichten/min) zodat de publieke widget-token het credits-pot niet leeg kan spammen.

@@ -9,7 +9,7 @@ import { PortalAuthProvider } from "@/auth/PortalAuthContext";
 import { Toaster } from "@/components/ui/sonner";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
-import { Chatbot } from "@/components/Chatbot";
+import PearyWidget from "@/components/PearyWidget";
 import { CookieBanner } from "@/components/CookieBanner";
 import { AnalyticsLoader } from "@/components/AnalyticsLoader";
 import { CustomScriptsInjector } from "@/components/CustomScriptsInjector";
@@ -173,8 +173,8 @@ function Shell() {
           <Route path="*" element={<Home />} />
         </Routes>
       </main>
+      {!isAdmin && <PearyWidget />}
       {!isAdmin && <Footer />}
-      {!isAdmin && <Chatbot />}
       {!isAdmin && <CookieBanner />}
       <AnalyticsLoader />
       <CustomScriptsInjector />
