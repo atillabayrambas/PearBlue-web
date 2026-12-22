@@ -4453,10 +4453,24 @@ app.add_middleware(
     max_age=60 * 60 * 8,  # 8 hours
 )
 
+# Client-sites (bv. SZ-beheerders-chat via Peary) mógen de API altijd bellen,
+# onafhankelijk van de CORS_ORIGINS-env — anders blokkeert de browser de
+# Peary-fetch uit szbarber.nl (geen access-control-allow-origin). Bij
+# allow_credentials=True mag géén wildcard; deze lijst is expliciet.
+_PEARY_FORCED_ORIGINS = [
+    "https://szbarber.nl",
+    "https://www.szbarber.nl",
+    "https://sz-ladybarber.vercel.app",
+]
+_PB_CORS_ENV = [o.strip() for o in os.environ.get('CORS_ORIGINS', '*').split(',') if o.strip()]
+if _PB_CORS_ENV == ['*']:
+    _PB_CORS_ORIGINS = set(_PEARY_FORCED_ORIGINS)
+else:
+    _PB_CORS_ORIGINS = set(_PB_CORS_ENV) | set(_PEARY_FORCED_ORIGINS)
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
+    allow_origins=list(_PB_CORS_ORIGINS),
     allow_methods=["*"],
     allow_headers=["*"],
 )
