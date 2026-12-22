@@ -14,13 +14,15 @@ Als Peary het niet zelf kan oplossen (nodig: rechten van Atilla), dan:
 De balans van client "peary" staat in pear_ai_credits.
 """
 import os
+import re
 import json
 import time
 from collections import defaultdict, deque
 from datetime import datetime, timezone
 
 import httpx
-from fastapi import APIRouter, HTTPException, Header, Request, Depends
+import jwt
+from fastapi import APIRouter, HTTPException, Header, Request
 from pydantic import BaseModel
 
 OCR_KEY = os.environ.get("OPENROUTER_API_KEY", "")
@@ -34,6 +36,14 @@ EUR_PER_USD = float(os.environ.get("PEARY_EUR_PER_USD", "0.90"))   # usd -> eur
 REFUND_RATE = float(os.environ.get("PEARY_REFUND", "0.90"))        # 90% terug bij escalatie
 MAX_HISTORY = int(os.environ.get("PEARY_MAX_HISTORY", "12"))
 MIN_BALANCE = int(os.environ.get("PEARY_MIN_BALANCE", "10"))
+
+# Public-mode switchen: PEARY_PUBLIC=1 => iedereen (met geldig service-token)
+# mag chatten (voor de publieke test). Zonder de flag is Peary admin-only en
+# eisen we dezelfde JWT als de rest van het CMS (rol in CMS-toegang).
+PEARY_PUBLIC = os.environ.get("PEARY_PUBLIC", "") == "1"
+_JWT_SECRET = os.environ.get("JWT_SECRET", "change-me")
+_CMS_ROLES = {"admin", "super_admin", "beheerder", "analist", "moderator", "chat_support", "financien", "crm"}
+
 PEARY_RATE = int(os.environ.get("PEARY_RATE_PER_MIN", "10"))
 PEARY_RATE_WINDOW = 60.0
 
@@ -66,10 +76,16 @@ Als het Pear-credits-potje van de klant (bijna) op is, zeg dan in "answer" duide
 
 Antwoord ALTIJD uitsluitend in dit JSON-object (geen tekst eromheen):
 {
-  "answer": "wat je de gebruiker zegt (markdown)",
+  "answer": "het antwoord voor de gebruiker (markdown)",
   "escalated": true/false,
-  "reason": "bij escalated=true: zelfstandige opdracht voor de agent, precies en concreet. Anders lege string."
+  "reason": "alleen bij escalated=true: kort en concreet waarom dit door de eigenaar/Atilla moet worden opgepakt en wat hij moet doen. Anders lege string.",
+  "edit": null
 }
+
+Wanneer de gebruiker vraagt om de website stilistisch te veranderen, geef je DIT ook terug (anders null):
+- accentkleur veranderen -> "edit": {"accent": "#hexkleur"}
+- donker of licht thema -> "edit": {"mode": "dark"} of {"mode": "light"}
+Slechts ÉÉN edit per antwoord. Verzin niets buiten deze twee; vul verder geen andere velden in edit.
 """
 
 
@@ -176,14 +192,27 @@ async def _call_peary(messages: list[dict]) -> dict:
                 "answer": cleaned[:2000],
                 "escalated": False,
                 "reason": "",
+                "edit": None,
                 "cost_usd": cost_usd,
             }
         return {"ok": False, "reason": "Peary gaf een leeg antwoord terug."}
+    # Sanitize de "edit" (tijdelijke stijlwijziging voor de Publieke-widget);
+    # alleen gecontroleerde weserling: accenthex of donker/licht.
+    edit = None
+    raw_edit = parsed.get("edit")
+    if isinstance(raw_edit, dict):
+        a = raw_edit.get("accent")
+        m = raw_edit.get("mode")
+        if isinstance(a, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", a):
+            edit = {"accent": a.lower()}
+        elif m in ("dark", "light"):
+            edit = {"mode": m}
     return {
         "ok": True,
         "answer": str(parsed.get("answer") or "").strip(),
         "escalated": bool(parsed.get("escalated")),
         "reason": str(parsed.get("reason") or "").strip(),
+        "edit": edit,
         "cost_usd": cost_usd,
     }
 
@@ -367,13 +396,25 @@ def make_router(db, auth_dep=None):
     async def peary_chat(
         body: ChatIn,
         request: Request,
-        current: dict = Depends(auth_dep),
         x_pear_service_token: str = Header(default=""),
     ):
         if not OCR_KEY:
             raise HTTPException(503, "PearBlue AI-provider niet geconfigureerd (OPENROUTER_API_KEY ontbreekt).")
         if not x_pear_service_token:
             raise HTTPException(401, "Service-token ontbreekt.")
+        # Beheer-gate: alleen als NIET publiek. With PEARY_PUBLIC=1 (publieke
+        # test) volstaat het metered service-token + rate-limit + credits-pot.
+        if not PEARY_PUBLIC:
+            _auth = (request.headers.get("Authorization") or "").split()
+            _tok = _auth[1] if len(_auth) == 2 and _auth[0] == "Bearer" else ""
+            if not _tok:
+                raise HTTPException(401, "Not authenticated")
+            try:
+                _p = jwt.decode(_tok, _JWT_SECRET, algorithms=["HS256"])
+            except jwt.PyJWTError:
+                raise HTTPException(401, "Invalid token")
+            if _p.get("role") not in _CMS_ROLES:
+                raise HTTPException(403, "Forbidden")
         client_ip = (request.client.host if request.client else "?")
         if not _rate_ok(client_ip):
             raise HTTPException(429, "Te veel berichten tegelijk. Wacht een momentje en probeer het opnieuw.")
@@ -419,6 +460,7 @@ def make_router(db, auth_dep=None):
             "answer": result["answer"],
             "escalated": escalated,
             "reason": result["reason"],
+            "edit": result.get("edit"),
             "escalated_posted": escalated_posted,
             "credits_used": charged,
             "credits_left": balance,

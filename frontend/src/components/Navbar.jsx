@@ -72,6 +72,7 @@ export const Navbar = () => {
     { to: "/over-ons", label: t("nav.about"), testid: "nav-about" },
     { to: "/diensten", label: t("nav.services"), testid: "nav-services" },
     { to: "/portfolio", label: t("nav.portfolio"), testid: "nav-portfolio" },
+    { to: "/pearly", label: "Pearly 🍐", testid: "nav-pearly" },
     { to: "/contact", label: t("nav.contact"), testid: "nav-contact" },
   ];
 

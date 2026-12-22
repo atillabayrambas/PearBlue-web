@@ -32,6 +32,7 @@ import PrivacyPage from "@/pages/PrivacyPage";
 import PricingListPage from "@/pages/PricingListPage";
 import DomainCheckPage from "@/pages/DomainCheckPage";
 import VideoPriceSecretPage from "@/pages/VideoPriceSecretPage";
+import PearlyPage from "@/pages/PearlyPage";
 import ChangelogPage from "@/pages/ChangelogPage";
 import AdminLogin from "@/pages/AdminLogin";
 import ResetPasswordPage from "@/pages/ResetPasswordPage";
@@ -166,6 +167,7 @@ function Shell() {
           <Route path="/domein" element={<DomainCheckPage />} />
           <Route path="/video-prijslijst" element={<VideoPriceSecretPage />} />
           <Route path="/video-fotografie-prijslijst" element={<VideoPriceSecretPage />} />
+          <Route path="/pearly" element={<PearlyPage />} />
           <Route path="/changelog" element={<ChangelogPage />} />
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/admin/reset-password" element={<ResetPasswordPage />} />
@@ -173,7 +175,7 @@ function Shell() {
           <Route path="*" element={<Home />} />
         </Routes>
       </main>
-      {isAdmin && <PearyWidget />}
+      {!isAdmin && <PearyWidget />}
       {!isAdmin && <Footer />}
       {!isAdmin && <CookieBanner />}
       <AnalyticsLoader />

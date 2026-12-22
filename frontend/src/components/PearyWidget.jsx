@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Bot, Send, X, Sparkles, RefreshCw } from "lucide-react";
+import { Bot, Send, X, Sparkles, RefreshCw, Paintbrush } from "lucide-react";
 import { useLang } from "../i18n/LanguageContext";
 
 const API = process.env.REACT_APP_PEARY_BASE || "https://login.pearblue.nl/api";
@@ -7,8 +7,8 @@ const TOKEN = process.env.REACT_APP_PEARY_SERVICE_TOKEN || "";
 const LS_KEY = "peary_session_v1";
 
 const GREETING = {
-  nl: "Hoi! Ik ben **Peary** 🍐 — je PearBlue-assistent. Stel je vraag over de website, hosting, domeinen of AI-diensten.",
-  en: "Hi! I'm **Peary** 🍐 — your PearBlue assistant. Ask me anything about the website, hosting, domains or AI services.",
+  nl: "Hoi! Ik ben **Pearly** 🍐 — de AI-assistent van PearBlue. Vraag me van alles over de website, hosting, domeinen of AI-diensten. Wil je een demo? Vraag me om **donker thema** of een **andere accentkleur** — dat pas ik direct (tijdelijk) toe!",
+  en: "Hi! I'm **Pearly** 🍐 — the PearBlue AI assistant. Ask me anything about the website, hosting, domains or AI services. Want a demo? Ask me to switch to **dark mode** or change the **accent color** — I'll apply it live (temporarily)!",
 };
 
 export default function PearyWidget() {
@@ -20,13 +20,8 @@ export default function PearyWidget() {
   const [busy, setBusy] = useState(false);
   const [credits, setCredits] = useState(null);
   const [error, setError] = useState("");
+  const [activeEdit, setActiveEdit] = useState(null);
   const bottomRef = useRef(null);
-
-  const adminToken = typeof window !== "undefined" ? localStorage.getItem("pb_admin_token") : null;
-  const [authed] = useState(() => !!adminToken);
-
-  // Alleen beheerders hebben toegang tot Peary
-  if (!authed) return null;
 
   // persist + load session (overleeft herladen)
   useEffect(() => {
@@ -41,14 +36,43 @@ export default function PearyWidget() {
   }, [msgs]);
 
   // credits-stand ophalen
-  const authHeaders = { "Authorization": `Bearer ${adminToken}`, "x-pear-service-token": TOKEN };
   useEffect(() => {
-    if (!TOKEN || !authed) return;
-    fetch(`${API}/ai/credits`, { headers: authHeaders })
+    if (!TOKEN) return;
+    fetch(`${API}/ai/credits`, { headers: { "x-pear-service-token": TOKEN } })
       .then((r) => r.json())
       .then((d) => { if (typeof d.balance === "number") setCredits(d.balance); })
       .catch(() => {});
   }, []);
+
+  // --- tijdelijke stylingswijziging (alleen in de huidige sessie; verloren bij verversen) ---
+  const applyEdit = (edit) => {
+    setActiveEdit(edit || null);
+    document.getElementById("pearly-edit")?.remove();
+    if (edit?.accent) {
+      const a = edit.accent;
+      const el = document.createElement("style");
+      el.id = "pearly-edit";
+      el.textContent = [
+        `.bg-pear-500,.bg-pear-600,.bg-pear-700,.hover\\:bg-pear-600:hover{background-color:${a}!important}`,
+        `.text-pear-500,.text-pear-600,.hover\\:text-pear-600:hover{color:${a}!important}`,
+        `.border-pear-500,.border-pear-200,.border-pear-300,.focus\\:border-pear-500:focus{border-color:${a}!important}`,
+        `.from-pear-500{--tw-gradient-from:${a}!important}.to-pear-300{--tw-gradient-to:${a}!important}`,
+        `.pear-blob{background:${a}!important}`,
+        `.ring-pear-500\\/40{--tw-ring-color:${a}!important}`,
+      ].join(" ");
+      document.head.appendChild(el);
+    }
+    if (edit?.mode === "dark") document.documentElement.classList.add("dark");
+    if (edit?.mode === "light") document.documentElement.classList.remove("dark");
+  };
+  const resetEdit = () => {
+    document.getElementById("pearly-edit")?.remove();
+    let stored = null; try { stored = localStorage.getItem("pb_theme_mode"); } catch (_) {}
+    const sysDark = !!window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const wantDark = stored === "dark" || ((stored === "system" || !stored) && sysDark);
+    document.documentElement.classList.toggle("dark", wantDark);
+    setActiveEdit(null);
+  };
 
   const send = async () => {
     const text = input.trim();
@@ -68,12 +92,13 @@ export default function PearyWidget() {
         .map((m) => ({ role: m.role, content: m.content }));
       const res = await fetch(`${API}/peary/chat`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...authHeaders },
+        headers: { "Content-Type": "application/json", "x-pear-service-token": TOKEN },
         body: JSON.stringify({ message: text, history }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
       if (typeof data.credits_left === "number") setCredits(data.credits_left);
+      if (data.edit) applyEdit(data.edit);
       setMsgs((m) => {
         const copy = m.slice();
         copy.pop(); // typende bubbel weg
@@ -108,6 +133,15 @@ export default function PearyWidget() {
 
   return (
     <>
+      {activeEdit && (
+        <div className="fixed bottom-24 right-5 z-[72] flex items-center gap-2 rounded-full border border-app bg-surface px-3 py-2 text-xs shadow-xl dark:bg-surface">
+          <Paintbrush className="h-3.5 w-3.5 text-pear-500" />
+          <span className="text-strong">{en ? "Pearly styled this (temporary)" : "Pearly aangepast (tijdelijk)"}</span>
+          <button onClick={resetEdit} className="ml-1 text-pear-500 font-semibold hover:underline">{en ? "Reset" : "Reset"}</button>
+          <button onClick={resetEdit} aria-label="close" className="text-muted-fg hover:text-strong"><X className="h-3.5 w-3.5" /></button>
+        </div>
+      )}
+
       {/* Knop rechtsonder */}
       <button
         onClick={() => setOpen((o) => !o)}
