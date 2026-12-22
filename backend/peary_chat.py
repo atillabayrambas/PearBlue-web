@@ -140,17 +140,39 @@ async def _call_peary(messages: list[dict]) -> dict:
         cleaned = cleaned.split("```json", 1)[1].split("```", 1)[0].strip()
     elif "```" in cleaned:
         cleaned = cleaned.split("```")[1]
+
+    parsed = None
+    # 1. Directe JSON
     try:
         parsed = json.loads(cleaned)
     except Exception:
-        # fallback: probeer eerste JSON-blok
-        s = cleaned.find("{"); e = cleaned.rfind("}")
-        if s == -1 or e == -1:
-            return {"ok": False, "reason": "Peary gaf geen JSON terug."}
-        try:
-            parsed = json.loads(cleaned[s:e + 1])
-        except Exception:
-            return {"ok": False, "reason": "Peary gaf geen bruikbaar antwoord."}
+        parsed = None
+    # 2. Eerste { ... } blok, maar probeer ALLE kandidaten (sommige modellen
+    #    eindigen met tekst na het object → rfind faalt). Robust en snel.
+    if not parsed:
+        for s in [i for i in range(len(cleaned)) if cleaned[i] == "{"]:
+            for e in range(len(cleaned) - 1, s, -1):
+                if cleaned[e] != "}":
+                    continue
+                try:
+                    parsed = json.loads(cleaned[s:e + 1])
+                    break
+                except Exception:
+                    continue
+            if parsed:
+                break
+    # 3. Laatste redmiddel: model gaf documentatie/markdown i.p.v. JSON → tonen
+    #    als gewoon antwoord (geen escalatie), zodat de gebruiker nooit vastloopt.
+    if not parsed:
+        if cleaned:
+            return {
+                "ok": True,
+                "answer": cleaned[:2000],
+                "escalated": False,
+                "reason": "",
+                "cost_usd": cost_usd,
+            }
+        return {"ok": False, "reason": "Peary gaf een leeg antwoord terug."}
     return {
         "ok": True,
         "answer": str(parsed.get("answer") or "").strip(),
