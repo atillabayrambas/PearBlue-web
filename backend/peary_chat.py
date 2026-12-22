@@ -72,6 +72,17 @@ class ChatIn(BaseModel):
     history: list[dict] | None = None
 
 
+async def _resolve_service_client(db, token: str):
+    """Resolve een client (SZ-site, e.d.) op basis van x-pear-service-token —
+    zo kan een client-SITE de chat gebruiken zonder PearBlue-admin-JWT."""
+    if not token:
+        return None
+    doc = await db.pear_ai_clients.find_one({"service_token": token})
+    if not doc:
+        return None
+    return doc.get("client")
+
+
 async def _call_peary(messages: list[dict]) -> dict:
     payload = {
         "model": PEARY_MODEL,
@@ -162,6 +173,65 @@ async def _post_discord_ticket(client_msg: str, reason: str) -> bool:
 
 def make_router(db, auth_dep=None):
     router = APIRouter(prefix="/api/peary", tags=["peary"])
+
+    @router.post("/chat/site")
+    async def peary_chat_site(
+        body: ChatIn,
+        request: Request,
+        x_pear_service_token: str = Header(default=""),
+    ):
+        """Chat voor een CLIENT-SITE (bv. SZ) via z'n service-token — géén
+        PearBlue-admin-JWT nodig. De client-site verifieert zelf dat de
+        bezoeker een ingelogde beheerder is; verder geldt hier alleen het
+        service-token + rate-limit + credits-potje."""
+        if not OCR_KEY:
+            raise HTTPException(503, "PearBlue AI-provider niet geconfigureerd (OPENROUTER_API_KEY ontbreekt).")
+        client = await _resolve_service_client(db, x_pear_service_token)
+        if not client:
+            raise HTTPException(401, "Ongeldig service-token.")
+        client_ip = (request.client.host if request.client else "?")
+        if not _rate_ok(client_ip):
+            raise HTTPException(429, "Te veel berichten tegelijk. Wacht een momentje en probeer het opnieuw.")
+        if not body.message or not body.message.strip():
+            raise HTTPException(400, "Leeg bericht.")
+        if client == "peary":
+            # 'peary' is gereserveerd voor de PearBlue-admin-widget; een site
+            # gebruikt zijn eigen client-naam + potje.
+            raise HTTPException(403, "Deze client mag dit pad niet gebruiken.")
+
+        pot = await db.pear_ai_credits.find_one({"client": client})
+        balance = (pot or {}).get("balance", 0)
+        if balance < MIN_BALANCE:
+            raise HTTPException(402, "Pear Credits zijn bijna op.")
+
+        history = (body.history or [])[:MAX_HISTORY]
+        messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+        for h in history:
+            if h.get("role") in ("user", "assistant") and h.get("content"):
+                messages.append({"role": h["role"], "content": str(h["content"])[:2000]})
+        messages.append({"role": "user", "content": body.message.strip()[:3000]})
+
+        result = await _call_peary(messages)
+        if not result.get("ok"):
+            raise HTTPException(502, result.get("reason", "Peary fout."))
+
+        eur_cost = result["cost_usd"] * EUR_PER_USD
+        charged = max(1, __import__("math").ceil(PEARY_MARGIN * eur_cost * 100))
+        balance = await _credit_charge(db, client, -charged, "chat", PEARY_MODEL)
+        escalated = result["escalated"]
+        escalated_posted = False
+        if escalated:
+            escalated_posted = await _post_discord_ticket(body.message.strip()[:400], result["reason"])
+            refund = max(1, round(charged * REFUND_RATE))
+            balance = await _credit_charge(db, client, refund, "refund", PEARY_MODEL)
+        return {
+            "answer": result["answer"],
+            "escalated": escalated,
+            "reason": result["reason"],
+            "escalated_posted": escalated_posted,
+            "credits_used": charged,
+            "credits_left": balance,
+        }
 
     @router.post("/chat")
     async def peary_chat(
