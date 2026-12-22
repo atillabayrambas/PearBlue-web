@@ -22,6 +22,12 @@ export default function PearyWidget() {
   const [error, setError] = useState("");
   const bottomRef = useRef(null);
 
+  const adminToken = typeof window !== "undefined" ? localStorage.getItem("pb_admin_token") : null;
+  const [authed] = useState(() => !!adminToken);
+
+  // Alleen beheerders hebben toegang tot Peary
+  if (!authed) return null;
+
   // persist + load session (overleeft herladen)
   useEffect(() => {
     try {
@@ -35,9 +41,10 @@ export default function PearyWidget() {
   }, [msgs]);
 
   // credits-stand ophalen
+  const authHeaders = { "Authorization": `Bearer ${adminToken}`, "x-pear-service-token": TOKEN };
   useEffect(() => {
-    if (!TOKEN) return;
-    fetch(`${API}/ai/credits`, { headers: { "x-pear-service-token": TOKEN } })
+    if (!TOKEN || !authed) return;
+    fetch(`${API}/ai/credits`, { headers: authHeaders })
       .then((r) => r.json())
       .then((d) => { if (typeof d.balance === "number") setCredits(d.balance); })
       .catch(() => {});
@@ -61,7 +68,7 @@ export default function PearyWidget() {
         .map((m) => ({ role: m.role, content: m.content }));
       const res = await fetch(`${API}/peary/chat`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-pear-service-token": TOKEN },
+        headers: { "Content-Type": "application/json", ...authHeaders },
         body: JSON.stringify({ message: text, history }),
       });
       const data = await res.json().catch(() => ({}));

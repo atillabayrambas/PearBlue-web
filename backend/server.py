@@ -4433,7 +4433,7 @@ app.include_router(make_zoho_router(db))
 app.include_router(make_stripe_router(db))
 app.include_router(make_domain_router(db))
 app.include_router(make_ai_provider_router(db))
-app.include_router(make_peary_router(db))
+app.include_router(make_peary_router(db, auth_dep=require_admin))
 # Hero video uploads → mounted under /api/hero-videos. Uses the same
 # require_admin JWT guard as the rest of the CMS. Public streaming route
 # is intentionally unprotected so the marketing hero can render anonymously.

@@ -20,7 +20,7 @@ from collections import defaultdict, deque
 from datetime import datetime, timezone
 
 import httpx
-from fastapi import APIRouter, HTTPException, Header, Request
+from fastapi import APIRouter, HTTPException, Header, Request, Depends
 from pydantic import BaseModel
 
 OCR_KEY = os.environ.get("OPENROUTER_API_KEY", "")
@@ -160,13 +160,14 @@ async def _post_discord_ticket(client_msg: str, reason: str) -> bool:
         return False
 
 
-def make_router(db):
+def make_router(db, auth_dep=None):
     router = APIRouter(prefix="/api/peary", tags=["peary"])
 
     @router.post("/chat")
     async def peary_chat(
         body: ChatIn,
         request: Request,
+        current: dict = Depends(auth_dep),
         x_pear_service_token: str = Header(default=""),
     ):
         if not OCR_KEY:

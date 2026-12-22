@@ -173,7 +173,7 @@ function Shell() {
           <Route path="*" element={<Home />} />
         </Routes>
       </main>
-      {!isAdmin && <PearyWidget />}
+      {isAdmin && <PearyWidget />}
       {!isAdmin && <Footer />}
       {!isAdmin && <CookieBanner />}
       <AnalyticsLoader />
