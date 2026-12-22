@@ -59,3 +59,6 @@ Testing: iteration_8.json — 25/25 backend, 100% frontend.
 - **Model**: OpenRouter deepseek-v4-flash-0731 (dezelfde als Hermes).
 - **Escalatie → Discord**: kan Peary het niet zelf (heeft het rechten van Atilla nodig) → ticket naar kanaal sz-ladybarber met ping naar Atilla + gebruiker krijgt 90% van de credits terug.
 - **Abuse-guard**: per-IP rate-limit (10 berichten/min) zodat de publieke widget-token het credits-pot niet leeg kan spammen.
+
+## v0.8.9-Beta (2026-12-09)
+- **Portfolio**: voorbeeld-projecten verwijderd (CMS live + statische seed + backend-seed allemaal opgeschoond); alleen **szbarber.nl** als echt PearBlue-project toegevoegd (echte homepage-screenshot als card). Categorie 'media', link naar szbarber.nl.

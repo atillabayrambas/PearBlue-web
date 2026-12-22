@@ -41,7 +41,7 @@ from cryptography.fernet import Fernet, InvalidToken
 
 # Single source of truth for the running app version. Displayed in footer, CMS
 # sidebar, changelog and the maintenance/coming-soon page. Bump on release.
-APP_VERSION = os.environ.get("APP_VERSION", "0.8.8-Beta")
+APP_VERSION = os.environ.get("APP_VERSION", "0.8.9-Beta")
 
 # Fernet cipher for encrypting integration secrets (Brevo API key, IMAP passwords)
 # Uses TOKEN_ENCRYPTION_KEY from env (already used by zoho_portal/stripe_payments)
@@ -4576,12 +4576,7 @@ async def seed_virus_scans():
 
 # Static seed content — case studies from /app/frontend/src/data/projects.js
 _SEED_PORTFOLIO = [
-    {"seed_id": "case-boekweit-cyber", "title": "Boekweit Logistics — Bitdefender Rollout", "category": "Cybersecurity", "tag": "Cybersecurity", "description": "Bitdefender GravityZone Elite uitgerold over 84 endpoints en 6 servers voor een noordelijk logistiek bedrijf. EDR, encryptie en 24/7 monitoring vanuit ons SOC. Storingen dalen met 74%, en het management krijgt maandelijkse risk-rapportages in duidelijke taal.", "image_url": "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?crop=entropy&cs=srgb&fm=jpg&w=1400&q=85", "external_url": "https://www.pearblue.nl/services/computerbeveiliging/"},
-    {"seed_id": "case-groninger-cloud", "title": "Groninger Zorgcoöperatie — Cloud Migratie", "category": "IT Infrastructuur", "tag": "IT Platform", "description": "Migratie van 32 werkplekken naar Nextcloud + Internxt met zero-downtime overgang. MFA, Zero-Trust device-compliance en herstelbare back-ups binnen 5 minuten.", "image_url": "https://images.unsplash.com/photo-1451187580459-43490279c0fa?crop=entropy&cs=srgb&fm=jpg&w=1200&q=85", "external_url": "https://www.pearblue.nl/services/it-infrastructuur/"},
-    {"seed_id": "case-fresh-bakkerij", "title": "Bakkerij De Peer — Merkverhaal & Webshop", "category": "E-commerce", "tag": "E-commerce", "description": "Van huisstijl tot webshop met iDEAL en Mollie: een frisse online bakkerij die abonnementen op wekelijkse broodpakketten aanbiedt.", "image_url": "https://images.unsplash.com/photo-1509440159596-0249088772ff?crop=entropy&cs=srgb&fm=jpg&w=1200&q=85", "external_url": "https://www.pearblue.nl/diensten/"},
-    {"seed_id": "case-aivoice", "title": "AiVoice Studio — AI Transcriptie SaaS", "category": "AI Product", "tag": "AI Product", "description": "Custom SaaS voor podcasters en journalisten: realtime transcriptie, samenvattingen en sprekerherkenning op Claude + Whisper. 400+ actieve creators, SLA 99,9%.", "image_url": "https://images.unsplash.com/photo-1590602847861-f357a9332bbc?crop=entropy&cs=srgb&fm=jpg&w=1200&q=85", "external_url": "https://www.pearblue.nl/services/kunstmatige-intelligentie-ai/"},
-    {"seed_id": "case-fresh-studio", "title": "Fresh Studio — Creative Agency Site", "category": "Media Website", "tag": "Media Website", "description": "Portfoliosite voor een creatief bureau met vloeiende Framer Motion overgangen, headless CMS en meertalige content.", "image_url": "https://images.unsplash.com/photo-1519222970733-f546218fa6d7?crop=entropy&cs=srgb&fm=jpg&w=1200&q=85", "external_url": "https://www.pearblue.nl/portfolio/"},
-    {"seed_id": "case-dashboards", "title": "Havenbedrijf — BI Dashboards", "category": "Analytics", "tag": "Analytics", "description": "Custom BI-dashboards voor havenoperaties met live KPI's uit meerdere bronsystemen. Opererende managers besparen 6 uur per week aan handmatige rapportage.", "image_url": "https://images.unsplash.com/photo-1551288049-bebda4e38f71?crop=entropy&cs=srgb&fm=jpg&w=1200&q=85", "external_url": "https://www.pearblue.nl/services/"},
+    {"seed_id": "szbarber", "title": "SZ Lady Barber — Barbershop Website", "category": "media", "tag": "Media Website", "description": "Moderne barbershop-website voor SZ Lady Barber in Delfzijl: online afspraken met live tijdslots, een tablet-kiosk met QR-tracking, ICS-kalenderkoppeling en een beheerpaneel met agenda, wachtrij-tv en bonnen-booking naar Zoho. Ontworpen en gebouwd door PearBlue.", "image_url": "/images/portfolio-szbarber.png", "external_url": "https://szbarber.nl"},
 ]
 
 
