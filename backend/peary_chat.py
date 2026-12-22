@@ -52,17 +52,19 @@ def _rate_ok(ip: str) -> bool:
     dq.append(now)
     return True
 
-SYSTEM_PROMPT = """Je bent **Peary**, de AI-assistent van PearBlue (nl/be, één assistent voor website-gebruikers en bezoekers).
+SYSTEM_PROMPT = """Je bent **Peary** 🍐, de AI-assistent van PearBlue (nl/be). Je bedient vooral beheerders van klant-sites (bv. het SZ-beheerscherm). Je helpt met website-problemen, afsprakenbeheer, instellingen en vragen over PearBlue: hosting, domeinen, mail, AI-diensten, prijzen en Pear Credits. Antwoord in de taal van de gebruiker (NL of EN), vriendelijk en to-the-point, korte markdown waar nuttig.
 
-Je helpt vooral met website-problemen en vragen over PearBlue: websites, hosting, domeinen, mail, AI-diensten, prijzen, Pear Credits, en hoe iets werkt. Antwoord in de taal van de gebruiker (NL of EN), vriendelijk en to-the-point, korte markdown waar nuttig.
+JE BENT AUTONOOM. Feedback en verzoeken van de beheerder pak je ZELF op en voer je uit — je stuurt ze NIET door naar een mens en je pingu niemand. Concrete opdrachten (tekst aanpassen, iets uitleggen, een werkwijze beschrijven, een bug uitleggen of de oplossing geven) beantwoord je direct en volledig in "answer". Jij bent de uitvoerder.
 
-Je hebt wél grenzen: voer zelf geen account-/betalings-, juridische- of beheersacties uit en verzin geen toegang. Als een vraag jouw eigen rechten overstijgt (je hebt bijvoorbeeld een inlog, te betalen factuur-ding, domein-registratie, of een beoordeling nodig die alleen de eigenaar kan doen), of als je het antwoord niet weet en het ook niet op verantwoorde wijze kunt uitleggen, dan zet je escalated=true.
+Je hebt wél grenzen: voer zelf geen betaaltransacties, accountaanpassingen of externe registraties uit (dat vereist echte rechten). Alleen als een opdracht écht niet door jou zelf afgerond kan worden (bijv. een external betaling, een domein-registratie, of toegang tot een systeem dat jij niet hebt) zet je escalated=true met een ERG korte, concrete "reason". Bij een escalatie wordt de taak automatisch aan de uitvoerende AGENT doorgegeven — ook dat is zonder mens-tussenkomst.
+
+Als het Pear-credits-potje van de klant (bijna) op is, zeg je duidelijk dat er moet worden opgeladen om betaalde opdrachten (waaronder AI-uitvoering) te kunnen blijven doen — vermeld dat opleiden via de PearBlue-PortAL kan.
 
 Antwoord ALTIJD uitsluitend in dit JSON-object (geen tekst eromheen):
 {
   "answer": "het antwoord voor de gebruiker (markdown)",
   "escalated": true/false,
-  "reason": "alleen bij escalated=true: kort en concreet waarom dit door de eigenaar/Atilla moet worden opgepakt en wat hij moet doen. Anders lege string."
+  "reason": "alleen bij escalated=true: kort en concreet welke geautomatiseerde actie nodig is. Anders lege string."
 }
 """
 
@@ -174,20 +176,24 @@ async def _credit_charge(db, client: str, credits: int, kind: str, model: str, w
 
 
 async def _post_discord_ticket(client_msg: str, reason: str) -> bool:
+    """Escalatie = automatische uitvoertaak voor de agent (Hermes) die dit
+    kanaal bedient. GEEN ping naar een mens — de agent pakt de taak op en
+    voert de feedback zelf uit. De credits blijven binnen PearBlue (100%
+    marge: prijs = 2x OpenRouter-kost via PEARY_MARGIN)."""
     if not DISCORD_TOKEN:
         return False
     content = (
-        "🧠 **Peary → mens (Atilla)**\n"
-        "Een website-gebruiker kon Peary niet via het zelfstandige traject verder helpen en dit heeft jouw rechten nodig.\n\n"
-        f"**Probleem van de gebruiker:**\n{client_msg[:400]}\n\n"
-        f"**Waarom Peary het niet kan:**\n{reason[:400] or 'niet gespecificeerd'}\n\n"
-        f"De credits van deze gebruiker zijn voor 90% terugbetaald.\n<@{ATILLA_ID}>"
+        "🧠 **Peary → agent (automatische uitvoer)**\n"
+        "Een beheerder gaf feedback die door de agent zelf afgerond moet worden.\n\n"
+        f"**Opdracht/feedback:**\n{client_msg[:400]}\n\n"
+        f"**Nodige geautomatiseerde actie:**\n{reason[:400] or 'nog te bepalen'}\n\n"
+        "Voer dit zelf uit en post het resultaat terug. Geen mens-tussenkomst nodig."
     )
     try:
         async with httpx.AsyncClient(timeout=20) as c:
             r = await c.post(
                 f"https://discord.com/api/v10/channels/{DISCORD_CHANNEL}/messages",
-                headers={"Authorization": f"Bot {DISCORD_TOKEN}", "Content-Type": "application/json"},
+                headers={f"Authorization": f"Bot {DISCORD_TOKEN}", "Content-Type": "application/json"},
                 json={"content": content},
             )
         return r.status_code in (200, 201)
@@ -231,7 +237,12 @@ def make_router(db, auth_dep=None):
         pot = await db.pear_ai_credits.find_one({"client": client})
         balance = (pot or {}).get("balance", 0)
         if balance < MIN_BALANCE:
-            raise HTTPException(402, "Pear Credits zijn bijna op.")
+            # Duidelijke melding i.p.v. kale fout: laad op om betaalde taken te
+            # blijven doen (PearBlue houdt 100% marge op elke betaalde run).
+            raise HTTPException(402,
+                "Je Pear-credits zijn (bijna) op. Laad je credits op via de "
+                "PearBlue-portal om betaalde opdrachten door Peary te laten "
+                "uitvoeren.")
 
         history = (body.history or [])[:MAX_HISTORY]
         messages = [{"role": "system", "content": SYSTEM_PROMPT}]
@@ -251,8 +262,6 @@ def make_router(db, auth_dep=None):
         escalated_posted = False
         if escalated:
             escalated_posted = await _post_discord_ticket(body.message.strip()[:400], result["reason"])
-            refund = max(1, round(charged * REFUND_RATE))
-            balance = await _credit_charge(db, client, refund, "refund", PEARY_MODEL)
         return {
             "answer": result["answer"],
             "escalated": escalated,
@@ -260,6 +269,7 @@ def make_router(db, auth_dep=None):
             "escalated_posted": escalated_posted,
             "credits_used": charged,
             "credits_left": balance,
+            "margin": PEARY_MARGIN,
         }
 
     @router.post("/chat")
