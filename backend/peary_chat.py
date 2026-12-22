@@ -83,6 +83,30 @@ async def _resolve_service_client(db, token: str):
     return doc.get("client")
 
 
+# Vast service-token voor de SZ-beheer-chatwidget (client "sz"). Dit staat OOK
+# als SZ_PEARY_SERVICE_TOKEN in de SZ-frontend config — geen Render env nodig.
+SZ_SITE_TOKEN = "sz_peary_beheer_7f3a9c2e"
+SZ_SITE_CLIENT = "sz"
+SZ_SITE_STARTING_CREDITS = 5000  # startpotje (5000 = €50, 100% marge buffer)
+
+
+async def _ensure_sz_client(db):
+    """Seed de SZ-client (service-token + credits-pot) effectief. Idempotent:
+    overschrijft nooit een bestaande balans, zet het token indien ontbreekt."""
+    await db.pear_ai_clients.update_one(
+        {"client": SZ_SITE_CLIENT},
+        {"$set": {"service_token": SZ_SITE_TOKEN, "active": True}},
+        upsert=True,
+    )
+    await db.pear_ai_credits.update_one(
+        {"client": SZ_SITE_CLIENT},
+        {"$setOnInsert": {"balance": SZ_SITE_STARTING_CREDITS,
+                          "history": [{"at": datetime.now(timezone.utc).isoformat(),
+                                       "kind": "seed", "note": "SZ Peary startpotje"}]}},
+        upsert=True,
+    )
+
+
 async def _call_peary(messages: list[dict]) -> dict:
     payload = {
         "model": PEARY_MODEL,
@@ -186,6 +210,11 @@ def make_router(db, auth_dep=None):
         service-token + rate-limit + credits-potje."""
         if not OCR_KEY:
             raise HTTPException(503, "PearBlue AI-provider niet geconfigureerd (OPENROUTER_API_KEY ontbreekt).")
+        # Idempotent seed: SZ-client + credits-pot aanmaken als die nog niet bestaan.
+        try:
+            await _ensure_sz_client(db)
+        except Exception:
+            pass
         client = await _resolve_service_client(db, x_pear_service_token)
         if not client:
             raise HTTPException(401, "Ongeldig service-token.")
