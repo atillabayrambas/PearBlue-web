@@ -37,7 +37,7 @@ export default function PearyWidget() {
   // credits-stand ophalen
   useEffect(() => {
     if (!TOKEN) return;
-    fetch(`${API}/ai/credits`, { headers: { "X-PearService-Token": TOKEN } })
+    fetch(`${API}/ai/credits`, { headers: { "x-pear-service-token": TOKEN } })
       .then((r) => r.json())
       .then((d) => { if (typeof d.balance === "number") setCredits(d.balance); })
       .catch(() => {});
@@ -61,7 +61,7 @@ export default function PearyWidget() {
         .map((m) => ({ role: m.role, content: m.content }));
       const res = await fetch(`${API}/peary/chat`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-PearService-Token": TOKEN },
+        headers: { "Content-Type": "application/json", "x-pear-service-token": TOKEN },
         body: JSON.stringify({ message: text, history }),
       });
       const data = await res.json().catch(() => ({}));
