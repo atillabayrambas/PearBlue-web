@@ -76,6 +76,8 @@ Antwoord ALTIJD uitsluitend in dit JSON-object (geen tekst eromheen):
 class ChatIn(BaseModel):
     message: str
     history: list[dict] | None = None
+    thread_id: str | None = None   # optioneel: wijst de taak aan een widget-chat
+    client_hint: str | None = None  # optioneel: client-naam (voor consistentie)
 
 
 async def _resolve_service_client(db, token: str):
@@ -201,19 +203,22 @@ async def _credit_charge(db, client: str, credits: int, kind: str, model: str, w
     return (doc or {}).get("balance", 0)
 
 
-async def _post_discord_ticket(client_msg: str, reason: str) -> bool:
+async def _post_discord_ticket(client_msg: str, reason: str, task_ref: str = "") -> bool:
     """Escalatie = automatische uitvoertaak voor de agent (Hermes) die dit
     kanaal bedient. GEEN ping naar een mens — de agent pakt de taak op en
     voert de feedback zelf uit. De credits blijven binnen PearBlue (100%
     marge: prijs = 2x OpenRouter-kost via PEARY_MARGIN)."""
     if not DISCORD_TOKEN:
         return False
+    ref_line = f"\n**Taak-ref:** `{task_ref}`\n" if task_ref else ""
     content = (
         "🧠 **Peary → agent (automatische uitvoer)**\n"
         "Een beheerder gaf feedback die door de agent zelf afgerond moet worden.\n\n"
         f"**Opdracht/feedback:**\n{client_msg[:400]}\n\n"
-        f"**Nodige geautomatiseerde actie:**\n{reason[:400] or 'nog te bepalen'}\n\n"
-        "Voer dit zelf uit en post het resultaat terug. Geen mens-tussenkomst nodig."
+        f"**Nodige geautomatiseerde actie:**\n{reason[:400] or 'nog te bepalen'}\n"
+        f"{ref_line}\n"
+        "Voer dit zelf uit, meld het resultaat via task-result (zie taak-ref), en "
+        "post het resultaat terug. Geen mens-tussenkomst nodig."
     )
     try:
         async with httpx.AsyncClient(timeout=20) as c:
@@ -286,17 +291,77 @@ def make_router(db, auth_dep=None):
         balance = await _credit_charge(db, client, -charged, "chat", PEARY_MODEL)
         escalated = result["escalated"]
         escalated_posted = False
+        task_ref = None
         if escalated:
-            escalated_posted = await _post_discord_ticket(body.message.strip()[:400], result["reason"])
+            # Unieke taakkenmerker zodat het widget-resultaat teruggekoppeld kan
+            # worden. Baseren op thread_id van de widget-chat, anders een nieuw ref.
+            task_ref = (body.thread_id or "").strip() or f"szt-{int(time.time())}-{request.state.url_hash if hasattr(request.state,'url_hash') else client}"
+            # Sla de taak op (pending) zodat de widget straks het resultaat kan ophalen.
+            try:
+                await db.peary_tasks.update_one(
+                    {"ref": task_ref},
+                    {"$set": {"client": client, "ref": task_ref,
+                              "opdracht": result["reason"][:600],
+                              "status": "running", "updated_at": time.time()}},
+                    upsert=True,
+                )
+            except Exception:
+                pass
+            escalated_posted = await _post_discord_ticket(body.message.strip()[:400], result["reason"], task_ref)
         return {
             "answer": result["answer"],
             "escalated": escalated,
             "reason": result["reason"],
             "escalated_posted": escalated_posted,
+            "task_ref": task_ref,
             "credits_used": charged,
             "credits_left": balance,
             "margin": PEARY_MARGIN,
         }
+
+    @router.post("/task/result")
+    async def peary_task_result(
+        body: ChatIn,
+        x_pear_service_token: str = Header(default=""),
+    ):
+        """Executor meldt het resultaat van een taak terug, zodat de widget-chat
+        van de beheerder het ziet. Guard: zelfde service-token (vertrouwde client)."""
+        if not x_pear_service_token:
+            raise HTTPException(401, "Service-token ontbreekt.")
+        cdoc = await db.pear_ai_clients.find_one({"service_token": x_pear_service_token})
+        if not cdoc:
+            raise HTTPException(401, "Ongeldig service-token.")
+        ref = (body.thread_id or "").strip()
+        if not ref:
+            raise HTTPException(400, "task/result zonder ref.")
+        result = body.message.strip()[:2000]
+        await db.peary_tasks.update_one(
+            {"ref": ref},
+            {"$set": {"client": cdoc.get("client") or "sz",
+                      "status": "done", "result": result,
+                      "updated_at": time.time()}},
+            upsert=True,
+        )
+        return {"ok": True}
+
+    @router.get("/task/status")
+    async def peary_task_status(
+        ref: str = "",
+        x_pear_service_token: str = Header(default=""),
+    ):
+        """Widget pollt de taakstatus. Returns running/result."""
+        if not x_pear_service_token:
+            raise HTTPException(401, "Service-token ontbreekt.")
+        cdoc = await db.pear_ai_clients.find_one({"service_token": x_pear_service_token})
+        if not cdoc:
+            raise HTTPException(401, "Ongeldig service-token.")
+        if not ref:
+            return {"status": "unknown"}
+        doc = await db.peary_tasks.find_one({"ref": ref})
+        if not doc:
+            return {"status": "unknown"}
+        return {"status": doc.get("status", "running"),
+                "result": doc.get("result", ""), "ref": ref}
 
     @router.post("/chat")
     async def peary_chat(
