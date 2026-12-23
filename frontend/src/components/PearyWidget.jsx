@@ -47,19 +47,25 @@ export default function PearyWidget() {
   // --- tijdelijke stylingswijziging (alleen in de huidige sessie; verloren bij verversen) ---
   const applyEdit = (edit) => {
     setActiveEdit(edit || null);
-    document.getElementById("pearly-edit")?.remove();
+    const old = document.getElementById("pearly-edit");
+    if (old) old.remove();
+    const rules = [];
     if (edit?.accent) {
       const a = edit.accent;
-      const el = document.createElement("style");
-      el.id = "pearly-edit";
-      el.textContent = [
+      rules.push(
         `.bg-pear-500,.bg-pear-600,.bg-pear-700,.hover\\:bg-pear-600:hover{background-color:${a}!important}`,
         `.text-pear-500,.text-pear-600,.hover\\:text-pear-600:hover{color:${a}!important}`,
         `.border-pear-500,.border-pear-200,.border-pear-300,.focus\\:border-pear-500:focus{border-color:${a}!important}`,
         `.from-pear-500{--tw-gradient-from:${a}!important}.to-pear-300{--tw-gradient-to:${a}!important}`,
         `.pear-blob{background:${a}!important}`,
-        `.ring-pear-500\\/40{--tw-ring-color:${a}!important}`,
-      ].join(" ");
+        `.ring-pear-500\\/40{--tw-ring-color:${a}!important}`
+      );
+    }
+    if (edit?.hide_logo) rules.push('[data-testid="brand-logo"]{display:none!important}');
+    if (rules.length) {
+      const el = document.createElement("style");
+      el.id = "pearly-edit";
+      el.textContent = rules.join(" ");
       document.head.appendChild(el);
     }
     if (edit?.mode === "dark") document.documentElement.classList.add("dark");

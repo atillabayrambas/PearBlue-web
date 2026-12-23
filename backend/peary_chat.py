@@ -112,6 +112,7 @@ Antwoord ALTIJD uitsluitend in dit JSON-object (geen tekst eromheen):
 Wanneer de gebruiker een stijlwijziging vraagt, vul edit dan zo in (anders null):
 - accentkleur -> {"accent": "#hexkleur"}
 - donker/licht thema -> {"mode": "dark"} of {"mode": "light"}
+- het logo van de header verbergen -> {"hide_logo": true}
 Slechts ÉÉN edit per antwoord en geen extra velden in edit.
 """
 
@@ -244,6 +245,8 @@ async def _call_peary(messages: list[dict], model: str | None = None) -> dict:
             edit = {"accent": a.lower()}
         elif m in ("dark", "light"):
             edit = {"mode": m}
+        elif raw_edit.get("hide_logo") is True:
+            edit = {"hide_logo": True}
     return {
         "ok": True,
         "answer": str(parsed.get("answer") or "").strip(),
