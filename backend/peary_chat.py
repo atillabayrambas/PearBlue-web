@@ -31,6 +31,8 @@ ATILLA_ID = os.environ.get("ATILLA_USER_ID", "437936756302807040")
 DISCORD_CHANNEL = os.environ.get("PEARY_DISCORD_CHANNEL", "1581091025819017276")
 
 PEARY_MODEL = os.environ.get("PEARY_MODEL", "deepseek/deepseek-v4-flash-0731")
+# Publieke Pearly-test draait op een GRATIS model (:free) => geen OpenRouter-kost.
+PEARY_PUBLIC_MODEL = os.environ.get("PEARY_PUBLIC_MODEL", "deepseek/deepseek-chat-v3-0324:free")
 PEARY_MARGIN = float(os.environ.get("PEARY_MARGIN", "2.0"))       # 2.0 = 100% marge
 EUR_PER_USD = float(os.environ.get("PEARY_EUR_PER_USD", "0.90"))   # usd -> eur
 REFUND_RATE = float(os.environ.get("PEARY_REFUND", "0.90"))        # 90% terug bij escalatie
@@ -156,9 +158,10 @@ async def _ensure_sz_client(db):
     )
 
 
-async def _call_peary(messages: list[dict]) -> dict:
+async def _call_peary(messages: list[dict], model: str | None = None) -> dict:
+    use_model = model or PEARY_MODEL
     payload = {
-        "model": PEARY_MODEL,
+        "model": use_model,
         "messages": messages,
         "temperature": 0.3,
         "max_tokens": 900,
@@ -171,6 +174,15 @@ async def _call_peary(messages: list[dict]) -> dict:
                 headers={"Authorization": f"Bearer {OCR_KEY}", "Content-Type": "application/json"},
                 json=payload,
             )
+            if r.status_code != 200:
+                # Sommige (:free) modellen ondersteunen response_format niet →
+                # opnieuw proberen zonder, dan parsen we de JSON zelf.
+                relaxed = {k: v for k, v in payload.items() if k != "response_format"}
+                r = await c.post(
+                    "https://openrouter.ai/api/v1/chat/completions",
+                    headers={"Authorization": f"Bearer {OCR_KEY}", "Content-Type": "application/json"},
+                    json=relaxed,
+                )
     except Exception as e:
         return {"ok": False, "reason": f"Peary-aanroep mislukt: {str(e)[:100]}"}
     if r.status_code != 200:
@@ -463,23 +475,29 @@ def make_router(db, auth_dep=None):
                 messages.append({"role": h["role"], "content": str(h["content"])[:2000]})
         messages.append({"role": "user", "content": body.message.strip()[:3000]})
 
-        result = await _call_peary(messages)
+        result = await _call_peary(messages, model=PEARY_PUBLIC_MODEL)
         if not result.get("ok"):
             raise HTTPException(502, result.get("reason", "Peary fout."))
 
-        # 100% marge: prijs = MARGIN x OpenRouter-kost
-        eur_cost = result["cost_usd"] * EUR_PER_USD
-        charged = max(1, __import__("math").ceil(PEARY_MARGIN * eur_cost * 100))
-
-        balance = await _credit_charge(db, client, -charged, "chat", PEARY_MODEL)
+        # Publieke Pearly-test = GRATIS model. Alleen bij een betaald model
+        # rekenen we Pear-credits af (prijs = 2x OpenRouter-kost = 100% marge).
+        is_free = ":free" in PEARY_PUBLIC_MODEL.lower()
+        if is_free:
+            charged = 0
+            balance = (await db.pear_ai_credits.find_one({"client": client}) or {}).get("balance", 0)
+        else:
+            eur_cost = result["cost_usd"] * EUR_PER_USD
+            charged = max(1, __import__("math").ceil(PEARY_MARGIN * eur_cost * 100))
+            balance = await _credit_charge(db, client, -charged, "chat", PEARY_PUBLIC_MODEL)
         escalated = result["escalated"]
 
-        # Escalatie -> Discord-ticket + 90% creditering van de gebruiker
+        # Escalatie -> Discord-ticket (+ 90% creditering bij een betaald model)
         escalated_posted = False
         if escalated:
             escalated_posted = await _post_discord_ticket(body.message.strip()[:400], result["reason"])
-            refund = max(1, round(charged * REFUND_RATE))
-            balance = await _credit_charge(db, client, refund, "refund", PEARY_MODEL)
+            if not is_free:
+                refund = max(1, round(charged * REFUND_RATE))
+                balance = await _credit_charge(db, client, refund, "refund", PEARY_MODEL)
 
         return {
             "answer": result["answer"],
