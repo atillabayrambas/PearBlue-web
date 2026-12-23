@@ -71,7 +71,7 @@ export default function PearlyPage() {
 
       {/* Wat kan Pearly */}
       <section className="max-w-7xl mx-auto px-6 lg:px-10 py-14">
-        <h2 className="font-heading text-3xl font-medium text-strong">{en ? "Wat kan hij?" : "What can he do?"}</h2>
+        <h2 className="font-heading text-3xl font-medium text-strong">{en ? "What can he do?" : "Wat kan hij?"}</h2>
         <div className="mt-8 grid gap-5 sm:grid-cols-2">
           {f.map((x) => {
             const Icon = x.icon;
