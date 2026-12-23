@@ -121,7 +121,7 @@ export default function PearyWidget() {
       });
     } catch (e) {
       setMsgs((m) => m.slice(0, -1)); // typende bubbel weg
-      setError(e.message || en ? "Er ging iets mis." : "Er ging iets mis.");
+      setError(e.message || "Er ging iets mis.");
     } finally {
       setBusy(false);
     }

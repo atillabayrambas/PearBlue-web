@@ -32,7 +32,20 @@ DISCORD_CHANNEL = os.environ.get("PEARY_DISCORD_CHANNEL", "1581091025819017276")
 
 PEARY_MODEL = os.environ.get("PEARY_MODEL", "deepseek/deepseek-v4-flash-0731")
 # Publieke Pearly-test draait op een GRATIS model (:free) => geen OpenRouter-kost.
-PEARY_PUBLIC_MODEL = os.environ.get("PEARY_PUBLIC_MODEL", "deepseek/deepseek-chat-v3-0324:free")
+PEARY_PUBLIC_MODEL = os.environ.get("PEARY_PUBLIC_MODEL", "google/gemma-4-31b-it:free")
+# Fallback-keten van gratis modellen: gratis modellen zijn flink rate-limited;
+# Pearly probeert ze één voor één tot er één antwoordt.
+_FREE_DEFAULT = [
+    "google/gemma-4-31b-it:free",
+    "nvidia/nemotron-3.5-lightning:free",
+    "z-ai/glm-5.3:free",
+    "recursive/flint-v1.1:free",
+]
+PEARY_FREE_MODELS = [m.strip() for m in
+                     (os.environ.get("PEARY_FREE_MODELS", "").split(",") if os.environ.get("PEARY_FREE_MODELS") else _FREE_DEFAULT)
+                     if m.strip()] or _FREE_DEFAULT
+if os.environ.get("PEARY_PUBLIC_MODEL") and PEARY_PUBLIC_MODEL not in PEARY_FREE_MODELS:
+    PEARY_FREE_MODELS.insert(0, PEARY_PUBLIC_MODEL)
 PEARY_MARGIN = float(os.environ.get("PEARY_MARGIN", "2.0"))       # 2.0 = 100% marge
 EUR_PER_USD = float(os.environ.get("PEARY_EUR_PER_USD", "0.90"))   # usd -> eur
 REFUND_RATE = float(os.environ.get("PEARY_REFUND", "0.90"))        # 90% terug bij escalatie
@@ -257,6 +270,17 @@ async def _call_peary(messages: list[dict], model: str | None = None) -> dict:
     }
 
 
+async def _call_peary_free(messages: list[dict]) -> tuple[dict, str]:
+    """Probeer gratis modellen één voor één tot er één een bruikbaar antwoord geeft."""
+    last_err = ""
+    for m in PEARY_FREE_MODELS:
+        r = await _call_peary(messages, model=m)
+        if r.get("ok"):
+            return r, m
+        last_err = r.get("reason", "") or last_err
+    return {"ok": False, "reason": last_err or "alle gratis modellen gaven geen antwoord"}, ""
+
+
 async def _credit_charge(db, client: str, credits: int, kind: str, model: str, was_refund: bool = False):
     """Via $inc afschrijven/bijschrijven + history-entry. negatief? nee, credits is pos."
     kind: 'chat', 'refund'. Return nieuwe balans."""
@@ -479,7 +503,10 @@ def make_router(db, auth_dep=None):
         messages.append({"role": "user", "content": body.message.strip()[:3000]})
 
         is_free = ":free" in PEARY_PUBLIC_MODEL.lower()
-        result = await _call_peary(messages, model=PEARY_PUBLIC_MODEL)
+        if is_free:
+            result, _used_model = await _call_peary_free(messages)
+        else:
+            result = await _call_peary(messages, model=PEARY_MODEL)
         if not result.get("ok"):
             if is_free:
                 # Gratis modellen zijn vaak rate-limited/vol (429). Vriendelijk
