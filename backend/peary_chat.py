@@ -475,13 +475,19 @@ def make_router(db, auth_dep=None):
                 messages.append({"role": h["role"], "content": str(h["content"])[:2000]})
         messages.append({"role": "user", "content": body.message.strip()[:3000]})
 
+        is_free = ":free" in PEARY_PUBLIC_MODEL.lower()
         result = await _call_peary(messages, model=PEARY_PUBLIC_MODEL)
         if not result.get("ok"):
+            if is_free:
+                # Gratis modellen zijn vaak rate-limited/vol (429). Vriendelijk
+                # melden i.p.v. een kale fout, zodat de bezoeker terugkomt.
+                raise HTTPException(429,
+                    "Pearly draait nu op een gratis model dat tijdelijk voll/beperkt is. "
+                    "Probeer het over een paar minuten opnieuw. 🍐")
             raise HTTPException(502, result.get("reason", "Peary fout."))
 
         # Publieke Pearly-test = GRATIS model. Alleen bij een betaald model
         # rekenen we Pear-credits af (prijs = 2x OpenRouter-kost = 100% marge).
-        is_free = ":free" in PEARY_PUBLIC_MODEL.lower()
         if is_free:
             charged = 0
             balance = (await db.pear_ai_credits.find_one({"client": client}) or {}).get("balance", 0)
