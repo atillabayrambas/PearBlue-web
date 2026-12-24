@@ -10,6 +10,7 @@ import { usePageSeo } from "../hooks/usePageSeo";
 import { FeaturedReviews, FloatingReviewTicker } from "../components/Reviews";
 import { TrustStats } from "../components/TrustStats";
 import { TrustpilotWidget } from "../components/TrustpilotWidget";
+import DeviceMockup from "../components/DeviceMockup";
 import { useSiteSettings } from "../hooks/useSiteSettings";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -212,8 +213,12 @@ export default function Home() {
                 className={`relative group rounded-2xl overflow-hidden ${span} aspect-[4/3] card-lift`}
                 data-testid={`portfolio-card-${i}`}
               >
-                <img src={p.image_url} alt={p.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
-                <div className="absolute inset-0 bg-gradient-to-t from-pear-900/70 via-pear-900/20 to-transparent" />
+                {p.mockup_img_desktop
+                  ? <DeviceMockup p={p} />
+                  : <img src={p.image_url} alt={p.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />}
+                <div className={p.mockup_img_desktop
+                  ? "absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/60 to-transparent"
+                  : "absolute inset-0 bg-gradient-to-t from-pear-900/70 via-pear-900/20 to-transparent"} />
                 <div className="absolute bottom-5 left-5 right-5 text-white flex items-end justify-between">
                   <div>
                     <div className="text-[11px] uppercase tracking-widest text-white/80">{p.tag || p.category}</div>

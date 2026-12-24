@@ -5,6 +5,7 @@ import { X, ExternalLink, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useLang } from "../i18n/LanguageContext";
 import { PORTFOLIO_PROJECTS } from "../data/projects";
+import DeviceMockup from "../components/DeviceMockup";
 import { usePageSeo } from "../hooks/usePageSeo";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -81,8 +82,10 @@ export default function Projects() {
                 onClick={() => setSelected(p)}
                 data-testid={`project-card-${i}`}
               >
-                <div className="aspect-[4/3] overflow-hidden">
-                  <img src={p.image_url} alt={p.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                <div className="relative aspect-[4/3] overflow-hidden">
+                  {p.mockup_img_desktop
+                    ? <DeviceMockup p={p} />
+                    : <img src={p.image_url} alt={p.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />}
                 </div>
                 <div className="p-5">
                   <div className="text-[11px] uppercase tracking-widest text-pear-500 mb-1">{p.tag || p.category}</div>

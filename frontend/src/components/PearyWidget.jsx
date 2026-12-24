@@ -96,29 +96,33 @@ export default function PearyWidget() {
         .filter((m) => m.role !== "system" && !m.typing && m.content)
         .slice(-12)
         .map((m) => ({ role: m.role, content: m.content }));
-      const res = await fetch(`${API}/peary/chat`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-pear-service-token": TOKEN },
-        body: JSON.stringify({ message: text, history }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
-      if (typeof data.credits_left === "number") setCredits(data.credits_left);
-      if (data.edit) applyEdit(data.edit);
-      setMsgs((m) => {
-        const copy = m.slice();
-        copy.pop(); // typende bubbel weg
-        copy.push({ role: "assistant", content: data.answer });
-        if (data.escalated) {
-          copy.push({
-            role: "system",
-            content: en
-              ? "↩️ Dit is doorgestuurd naar onze mens van dienst. Je hebt 90% van de gebruikte credits teruggekregen."
-              : "↩️ Dit is doorgestuurd naar onze mens van dienst. Je hebt 90% van de gebruikte credits teruggekregen.",
-          });
-        }
-        return copy;
-      });
+      const ctrl = new AbortController();
+      const to = setTimeout(() => ctrl.abort(), 60000);
+      try {
+        const res = await fetch(`${API}/peary/chat`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-pear-service-token": TOKEN },
+          body: JSON.stringify({ message: text, history }),
+          signal: ctrl.signal,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+        if (typeof data.credits_left === "number") setCredits(data.credits_left);
+        if (data.edit) applyEdit(data.edit);
+        setMsgs((m) => {
+          const copy = m.slice();
+          copy.pop();
+          copy.push({ role: "assistant", content: data.answer });
+          if (data.escalated) {
+            copy.push({ role: "system", content: en
+              ? "↩️ Doorgezet naar een medewerker van PearBlue."
+              : "↩️ Doorgezet naar een medewerker van PearBlue." });
+          }
+          return copy;
+        });
+      } finally {
+        clearTimeout(to);
+      }
     } catch (e) {
       setMsgs((m) => m.slice(0, -1)); // typende bubbel weg
       setError(e.message || "Er ging iets mis.");
