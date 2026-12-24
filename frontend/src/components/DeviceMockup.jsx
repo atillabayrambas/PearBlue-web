@@ -21,16 +21,16 @@ export default function DeviceMockup({ p, className = "" }) {
           <img src={p.mockup_img_desktop} alt={p.title} loading="lazy" className="w-full rounded-sm" />
         </div>
 
-        {/* Tablet — overlapt rechts HOOG bovenop de desktop */}
-        <div className="absolute right-[4%] top-[12%] w-[24%] max-w-[150px] rounded-lg bg-slate-900 p-1.5 pb-2 shadow-[0_25px_45px_-10px_rgba(0,0,0,0.45)] ring-1 ring-white/10"
-          style={{ transform: "rotate(2deg)" }}>
+        {/* Tablet — overlapt rechts, middelhoog (iets lager dan de middenlijn van de desktop) */}
+        <div className="absolute right-[4%] top-[52%] w-[24%] max-w-[150px] rounded-lg bg-slate-900 p-1.5 pb-2 shadow-[0_25px_45px_-10px_rgba(0,0,0,0.45)] ring-1 ring-white/10"
+          style={{ transform: "translateY(-50%) rotate(2deg)" }}>
           <img src={p.mockup_img_tablet} alt="" loading="lazy" className="w-full rounded-sm" />
           <div className="mx-auto mt-1 h-1 w-7 rounded-full bg-white/20" />
         </div>
 
-        {/* Mobile — overlapt links HOOG bovenop de desktop */}
-        <div className="absolute left-[4%] top-[12%] w-[14%] max-w-[92px] rounded-md bg-slate-900 p-1.5 pb-1.5 shadow-[0_25px_45px_-10px_rgba(0,0,0,0.45)] ring-1 ring-white/10"
-          style={{ transform: "rotate(-2deg)" }}>
+        {/* Mobile — overlapt links, middelhoog (iets lager dan de middenlijn van de desktop) */}
+        <div className="absolute left-[4%] top-[52%] w-[14%] max-w-[92px] rounded-md bg-slate-900 p-1.5 pb-1.5 shadow-[0_25px_45px_-10px_rgba(0,0,0,0.45)] ring-1 ring-white/10"
+          style={{ transform: "translateY(-50%) rotate(-2deg)" }}>
           <div className="mx-auto mb-1 h-1 w-4 rounded-full bg-white/20" />
           <img src={p.mockup_img_mobile} alt="" loading="lazy" className="w-full rounded-sm" />
         </div>

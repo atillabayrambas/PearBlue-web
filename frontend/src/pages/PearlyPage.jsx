@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { Bot, Sparkles, MessageSquare, Paintbrush, CreditCard, Users, Workflow, ShieldCheck, Globe, Check, ChevronDown } from "lucide-react";
+import { Bot, Sparkles, MessageSquare, Paintbrush, CreditCard, Users, Workflow, Globe, Check, X, ChevronRight } from "lucide-react";
 import { useLang } from "../i18n/LanguageContext";
 import { usePageSeo } from "../hooks/usePageSeo";
 
@@ -31,35 +31,165 @@ const STEPS = (en) => [
   { icon: Users, nl: "3. Mens bij lastige zaken", en: "3. Human for tricky cases",
     d: "Kan Pearly het niet zelf? Dan wordt het doorgezet naar PearBlue en krijg je 90% van de credits terug." },
   { icon: Globe, nl: "4. Kies je model", en: "4. Choose your model",
-    d: "Je kiest zelf per land welk AI-cloud-model Pearly gebruikt — zie de keuzeknop hieronder." },
+    d: "Kies zelf per land (of lokaal) welk model Pearly gebruikt — zie de modelkiezer hieronder." },
 ];
 
-// Model-keuze per LAND + vlag. Per land: indicatieve Pear-Credits-prijs die
-// PearBlue als verkoopprijs hanteert (zodanig dat er marge op zit), plus
-// voorbeeld-modellen ("Denk aan modellen zoals …"). Prijzen bijstellen doe je
-// hier in de code (of later via CMS).
+// Model-keuze per LAND + vlag. Prijzen = verkoopprijzen (Pear-Credits) waar
+// PearBlue marge op houdt; bijstellen doe je hier (later evt. via CMS).
+// "Lokaal hardware" en "Lokaal model" zijn TWEE aparte keuzes:
+//   • Lokaal hardware = apparaat dat bij jou draait (Raspberry Pi, Homey, …),
+//     privé én zakelijk, eenmalig vanaf €500.
+//   • Lokaal model     = een model dat gratis lokaal draait (bv. via Hermes),
+//     0 Pear-Credits per gebruik.
 const MODELS = [
-  { flag: "🇺🇸", nl: "Verenigde Staten", en: "United States",
+  {
+    flag: "🇺🇸", kind: "cloud", nl: "Verenigde Staten", en: "United States",
     price_nl: "Pear-Credits vanaf €15/mnd", price_en: "Pear Credits from €15/mo",
     models: ["ChatGPT (GPT)", "Claude", "Gemini"],
-    hint_nl: "Zeer snel en breed.", hint_en: "Very fast and broad." },
-  { flag: "🇪🇺", nl: "Europa", en: "Europe",
+    uitleg_nl: "Amerikaanse AI-modellen zijn de bekendste en meest volwassen: breed inzetbaar voor tekst, beeld, analyse en automatisering.",
+    uitleg_en: "American AI models are the most well-known and mature: broadly capable for text, image, analysis and automation.",
+    pros: [
+      { nl: "Breedste en volwassenste keuze", en: "Broadest, most mature choice" },
+      { nl: "Sterk in creatief én zakelijk taalwerk", en: "Strong in creative and business writing" },
+      { nl: "Grote ecosystemen, tools en adoptie", en: "Large ecosystems, tooling and adoption" },
+    ],
+    cons: [
+      { nl: "Vaak duurder per gebruik", en: "Often pricier per use" },
+      { nl: "Data draait in de VS — privacyoverweging", en: "Data runs in the US — privacy consideration" },
+    ],
+    compare: [
+      { nl: "Capabeler dan gratis lokale modellen", en: "More capable than free local models" },
+      { nl: "Duurder dan China, en zwakker in code dan DeepSeek", en: "Costlier than China, and weaker at code than DeepSeek" },
+    ],
+    pricing: [
+      { model: "ChatGPT (GPT)", nl: "€9 / 1.000 credits", en: "€9 / 1,000 credits" },
+      { model: "Claude", nl: "€12 / 1.000 credits", en: "€12 / 1,000 credits" },
+      { model: "Gemini", nl: "€10 / 1.000 credits", en: "€10 / 1,000 credits" },
+    ],
+  },
+  {
+    flag: "🇪🇺", kind: "cloud", nl: "Europa", en: "Europe",
     price_nl: "Pear-Credits vanaf €18/mnd", price_en: "Pear Credits from €18/mo",
     models: ["Mistral", "Llama 3 (EU)", "GPT (EU-regio)"],
-    hint_nl: "Lokale datacentra, GDPR.", hint_en: "Local datacentres, GDPR." },
-  { flag: "🇨🇳", nl: "China", en: "China",
+    uitleg_nl: "Europese modellen draaien in EU-datacentra: sterke focus op privacy en GDPR, met solide prestaties.",
+    uitleg_en: "European models run in EU datacentres: strong focus on privacy and GDPR, with solid performance.",
+    pros: [
+      { nl: "Datacentra in Europa — GDPR", en: "EU datacentres — GDPR" },
+      { nl: "Privacy-vriendelijk", en: "Privacy-friendly" },
+      { nl: "Sterke Franse modellen (Mistral)", en: "Strong French models (Mistral)" },
+    ],
+    cons: [
+      { nl: "Iets kleiner aanbod dan de VS", en: "Smaller offering than the US" },
+      { nl: "Gemiddelde prijs per gebruik", en: "Average price per use" },
+    ],
+    compare: [
+      { nl: "Privacygevoeliger dan de VS of China", en: "More privacy-friendly than the US or China" },
+      { nl: "Prijzen liggen rond die van de VS", en: "Pricing is around US levels" },
+    ],
+    pricing: [
+      { model: "Mistral", nl: "€7 / 1.000 credits", en: "€7 / 1,000 credits" },
+      { model: "Llama 3 (EU)", nl: "€6 / 1.000 credits", en: "€6 / 1,000 credits" },
+    ],
+  },
+  {
+    flag: "🇨🇳", kind: "cloud", nl: "China", en: "China",
     price_nl: "Pear-Credits vanaf €9/mnd", price_en: "Pear Credits from €9/mo",
     models: ["DeepSeek", "Qwen", "Kimi"],
-    hint_nl: "Sterk in AI-modellen én goedkoop.", hint_en: "Strong in AI models and cheap." },
-  { flag: "🇬🇧", nl: "Verenigd Koninkrijk", en: "United Kingdom",
+    uitleg_nl: "Chinese AI is sterk in modellen én goedkoop — uitstekende waarde, vooral bekend om sterke code- en taalprestaties.",
+    uitleg_en: "Chinese AI is strong in models and cheap — excellent value, especially known for strong coding and language performance.",
+    pros: [
+      { nl: "Sterk in AI-modellen, én goedkoop", en: "Strong in AI models, and cheap" },
+      { nl: "Uitstekend in code (DeepSeek, Qwen)", en: "Excellent at code (DeepSeek, Qwen)" },
+      { nl: "Laagste cloudprijs per gebruik", en: "Lowest cloud price per use" },
+    ],
+    cons: [
+      { nl: "Data draait in China", en: "Data runs in China" },
+      { nl: "Content-filters en regelgeving", en: "Content filters and regulation" },
+      { nl: "Sommige tools minder westers gericht", en: "Some tooling less Western-oriented" },
+    ],
+    compare: [
+      { nl: "Goedkoopste cloud-optie", en: "Cheapest cloud option" },
+      { nl: "Code-performance vergelijkbaar of beter dan westerse modellen", en: "Coding performance comparable or better than Western models" },
+    ],
+    pricing: [
+      { model: "DeepSeek", nl: "€3 / 1.000 credits", en: "€3 / 1,000 credits" },
+      { model: "Qwen", nl: "€3 / 1.000 credits", en: "€3 / 1,000 credits" },
+      { model: "Kimi", nl: "€4 / 1.000 credits", en: "€4 / 1,000 credits" },
+    ],
+  },
+  {
+    flag: "🇬🇧", kind: "cloud", nl: "Verenigd Koninkrijk", en: "United Kingdom",
     price_nl: "Pear-Credits vanaf €16/mnd", price_en: "Pear Credits from €16/mo",
     models: ["GPT/Claude (VK-regio)", "Llama 3"],
-    hint_nl: "Stevig en betrouwbaar.", hint_en: "Solid and reliable." },
-  { flag: "🖥️", nl: "Lokaal (eigen hardware)", en: "Local (your hardware)",
+    uitleg_nl: "Britse modellen bieden een solide, betrouwbaar alternatief dichtbij, met stevige governance en lage latentie.",
+    uitleg_en: "UK models provide a solid, reliable, close-by alternative with strong governance and low latency.",
+    pros: [
+      { nl: "Stevig en betrouwbaar", en: "Solid and reliable" },
+      { nl: "Dichtbij — lage latentie", en: "Close by — low latency" },
+    ],
+    cons: [
+      { nl: "Beperkter aanbod dan de VS", en: "Smaller offering than the US" },
+      { nl: "Prijs middelhoog", en: "Mid-range price" },
+    ],
+    compare: [
+      { nl: "Middenweg met lagere privacy-risk dan de VS", en: "A middle path with lower privacy risk than the US" },
+      { nl: "Prijzen tussen VS en China in", en: "Pricing between the US and China" },
+    ],
+    pricing: [
+      { model: "GPT/Claude (VK)", nl: "€10 / 1.000 credits", en: "€10 / 1,000 credits" },
+    ],
+  },
+  {
+    flag: "🖥️", kind: "hardware", nl: "Lokaal hardware", en: "Local hardware",
     price_nl: "eenmalig vanaf €500", price_en: "one-off from €500",
-    models: ["Afhankelijk van je systeem"],
-    hint_nl: "Volledige controle, maar nadelen t.o.v. cloud: afhankelijk van je systeem, minder snelheids-updates en extra energie.",
-    hint_en: "Full control, but trade-offs vs cloud: depends on your system, slower updates and extra power." },
+    models: ["Raspberry Pi", "Homey", "eigen apparatuur"],
+    uitleg_nl: "Lokaal HARDWARE is een apparaat dat bij jou draait — zoals een Raspberry Pi, Homey of vergelijkbare apparatuur — privé én zakelijk. Eenmalige aanschaf, daarna draait AI volledig op jouw eigen apparatuur.",
+    uitleg_en: "Local HARDWARE is a device that runs at your location — like a Raspberry Pi, Homey or similar gear — private and business. A one-off purchase, after which AI runs entirely on your own hardware.",
+    pros: [
+      { nl: "Geen maandelijkse cloudkosten", en: "No monthly cloud costs" },
+      { nl: "Data blijft bij jou thuis", en: "Data stays in your home" },
+      { nl: "Werkt offline", en: "Works offline" },
+      { nl: "Privé én zakelijk inzetbaar", en: "Usable privately and for business" },
+    ],
+    cons: [
+      { nl: "Lager rekenvermogen dan cloud", en: "Lower compute than cloud" },
+      { nl: "Alleen kleinere modellen passen", en: "Only smaller models fit" },
+      { nl: "Onderhoud en updates zelf", en: "You handle maintenance and updates" },
+      { nl: "Prijs afhankelijk van het systeem", en: "Price depends on the system" },
+    ],
+    compare: [
+      { nl: "Geen per-gebruik Pear-Credits — eenmalige aanschaf", en: "No per-use Pear Credits — one-off purchase" },
+      { nl: "Trager dan cloud, maar volledige controle en privacy", en: "Slower than cloud, but full control and privacy" },
+    ],
+    pricing: [
+      { model: "Startsysteem (Raspberry Pi-klasse)", nl: "eenmalig vanaf €500", en: "one-off from €500" },
+      { model: "Groter systeem", nl: "hoger, afhankelijk van het systeem", en: "higher, depends on the system" },
+    ],
+  },
+  {
+    flag: "🆓", kind: "local", nl: "Lokaal model", en: "Local model",
+    price_nl: "Gratis — 0 Pear-Credits", price_en: "Free — 0 Pear Credits",
+    models: ["Hermes", "Llama 3 (lokaal)", "Mistral (lokaal)"],
+    uitleg_nl: "Lokaal MODEL is een AI die gratis lokaal draait — bijvoorbeeld via Hermes — zonder Pear-Credits. Geen cloudkosten, volledige privacy, op jouw apparaat.",
+    uitleg_en: "Local MODEL is an AI that runs for free locally — for example via Hermes — without Pear Credits. No cloud cost, full privacy, on your device.",
+    pros: [
+      { nl: "Gratis per gebruik (0 Pear-Credits)", en: "Free per use (0 Pear Credits)" },
+      { nl: "Geen data naar de cloud", en: "No data to the cloud" },
+      { nl: "Volledig privé", en: "Fully private" },
+    ],
+    cons: [
+      { nl: "Minder capabel dan cloud-modellen", en: "Less capable than cloud models" },
+      { nl: "Vergt technische setup/kennis", en: "Needs technical setup/knowledge" },
+      { nl: "Snelheid afhankelijk van je apparaat", en: "Speed depends on your device" },
+    ],
+    compare: [
+      { nl: "Goedkoopste keuze, maar minder sterk per taak", en: "Cheapest option, but less capable per task" },
+      { nl: "Combineert mooi met eigen lokaal hardware", en: "Pairs well with your own local hardware" },
+    ],
+    pricing: [
+      { model: "Elk lokaal model (bv. Hermes)", nl: "Gratis (alleen stroom)", en: "Free (power only)" },
+    ],
+  },
 ];
 
 const PRICING = (en) => [
@@ -78,15 +208,12 @@ export default function PearlyPage() {
   usePageSeo({ title: "Pearly — PearBlue AI-assistent", description: "Alles over Pearly: de AI-assistent van PearBlue, op basis van Pear Credits.", path: "/pearly" });
   const f = FEATURES(en);
   const s = STEPS(en);
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [choice, setChoice] = useState(() => {
     try { return localStorage.getItem("pearly_model_country") || ""; } catch (_) { return ""; }
   });
-  const pick = (idx) => {
-    const c = MODELS[idx];
-    setChoice(c.flag);
-    try { localStorage.setItem("pearly_model_country", c.flag); } catch (_) {}
-    setPickerOpen(false);
+  const pick = (m) => {
+    setChoice(m.flag);
+    try { localStorage.setItem("pearly_model_country", m.flag); } catch (_) {}
   };
   const chosen = MODELS.find((m) => m.flag === choice);
 
@@ -101,11 +228,11 @@ export default function PearlyPage() {
             </h1>
             <p className="mt-5 text-lg text-muted-fg max-w-xl">
               {en
-                ? "Pearly is the smart assistant of PearBlue: he helps with website issues, answers all your questions and can — just for fun — temporarily adjust the site's styling."
+                ? "Pearly is the smart assistant of PearBlue: he helps with website issues, answers your questions and can — for fun — temporarily adjust the site's styling."
                 : "Pearly is de slimme assistent van PearBlue: hij helpt met website-problemen, beantwoordt al je vragen en kan — even voor de lol — de stijl van de website tijdelijk aanpassen."}
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <a href="#hoe" className="btn-primary">{en ? "How it works" : "Zo werkt het"} <Sparkles className="h-4 w-4" /></a>
+              <a href="#modellen" className="btn-primary">{en ? "Choose a model" : "Kies een model"} <Sparkles className="h-4 w-4" /></a>
               <Link to="/portfolio" className="btn-secondary">{en ? "Our work" : "Ons werk"}</Link>
             </div>
           </div>
@@ -149,48 +276,81 @@ export default function PearlyPage() {
             );
           })}
         </div>
+      </section>
 
-        {/* Model-keuze per land */}
-        <div className="mt-10 rounded-2xl border border-app surface p-6 lg:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <h3 className="font-heading text-xl font-semibold text-strong flex items-center gap-2"><Globe className="h-5 w-5 text-pear-500" /> {en ? "Choose your AI model" : "Kies je AI-model"}</h3>
-              <p className="mt-1 text-sm text-muted-fg max-w-xl">
-                {en
-                  ? "Pick which country's cloud the AI runs in — each option is a provider region. You keep full control."
-                  : "Kies in welk land de AI draait — elke optie is een cloudregio. De modelnamen blijven voor jou, hier tel je alleen het land."}
-              </p>
-            </div>
-            <button type="button" onClick={() => setPickerOpen((o) => !o)}
-              className="btn-primary inline-flex items-center gap-2">
-              {choice ? `${choice} ${en ? "selected" : "gekozen"}` : (en ? "Choose a country" : "Kies een land")} <ChevronDown className="h-4 w-4" />
+      {/* Model-kiezer + detail-blokken */}
+      <section id="modellen" className="max-w-7xl mx-auto px-6 lg:px-10 py-14">
+        <h2 className="font-heading text-3xl font-medium text-strong flex items-center gap-2"><Globe className="h-6 w-6 text-pear-500" /> {en ? "Choose your AI model" : "Kies je AI-model"}</h2>
+        <p className="mt-2 text-muted-fg max-w-2xl">
+          {en
+            ? "Pick a country's cloud or a local option. Click one to see its models, advantages, disadvantages and the Pear Credits price list."
+            : "Kies een land (cloud) of een lokaal alternatief. Klik op een optie om de modellen, voor- en nadelen en de prijslijst in Pear-Credits te zien. Lokaal hardware en lokaal model zijn twee verschillende keuzes."}
+        </p>
+
+        <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {MODELS.map((m) => (
+            <button key={m.flag} onClick={() => pick(m)}
+              className={`rounded-2xl border p-4 text-left transition ${choice === m.flag ? "border-pear-500 bg-pear-500/5" : "border-app hover:border-pear-500"}`}>
+              <div className="flex items-center justify-between">
+                <span className="text-3xl">{m.flag}</span>
+                {choice === m.flag && <Check className="h-5 w-5 text-pear-500" />}
+              </div>
+              <div className="mt-2 font-semibold text-strong text-sm">{en ? m.en : m.nl}</div>
+              <div className="mt-1 text-sm font-semibold text-pear-600">{en ? m.price_en : m.price_nl}</div>
+              <div className="mt-1.5 text-xs text-muted-fg">
+                {en ? "Think of models like" : "Denk aan modellen zoals"} {m.models.join(", ")}.
+              </div>
+              <div className="mt-2 inline-flex items-center gap-1 text-xs text-pear-500 font-semibold">{en ? "Details" : "Bekijk details"} <ChevronRight className="h-3 w-3" /></div>
             </button>
-          </div>
-
-          {pickerOpen && (
-            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              {MODELS.map((m, i) => (
-                <button key={i} onClick={() => pick(i)}
-                  className={`rounded-2xl border p-4 text-left transition ${choice === m.flag ? "border-pear-500 bg-pear-500/5" : "border-app hover:border-pear-500"}`}>
-                  <div className="text-3xl">{m.flag}</div>
-                  <div className="mt-2 font-semibold text-strong text-sm">{en ? m.en : m.nl}</div>
-                  <div className="mt-1 text-sm font-semibold text-pear-600">{en ? m.price_en : m.price_nl}</div>
-                  <div className="mt-1.5 text-xs text-muted-fg">
-                    {en ? "Think of models like" : "Denk aan modellen zoals"} {m.models.join(", ")}.
-                  </div>
-                  <div className="mt-1 text-xs text-muted-fg">{en ? m.hint_en : m.hint_nl}</div>
-                </button>
-              ))}
-            </div>
-          )}
-
-          {choice && (
-            <p className="mt-4 text-sm text-muted-fg">
-              {en ? `Your AI runs in: ${chosen?.flag} ${chosen?.en}.` : `Jouw AI draait in: ${chosen?.flag} ${chosen?.nl}.`}
-              {choice === "🖥️" && " " + (en ? "Local setup needs more technical work." : "Lokaal vraagt meer technisch werk.")}
-            </p>
-          )}
+          ))}
         </div>
+
+        {/* Detail-blok voor de gekozen optie */}
+        {chosen && (
+          <div className="mt-8 rounded-3xl border border-pear-500/30 bg-pear-500/5 surface p-6 lg:p-8" data-testid="model-detail">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2"><span className="text-3xl">{chosen.flag}</span><h3 className="font-heading text-2xl font-semibold text-strong">{en ? chosen.en : chosen.nl}</h3></div>
+                <p className="mt-2 text-muted-fg max-w-2xl">{en ? chosen.uitleg_en : chosen.uitleg_nl}</p>
+              </div>
+              <button onClick={() => setChoice("")} aria-label="close" className="shrink-0 text-muted-fg hover:text-strong"><X className="h-5 w-5" /></button>
+            </div>
+
+            <div className="mt-6 grid gap-4 lg:grid-cols-2">
+              <div className="rounded-2xl border border-app p-4">
+                <h4 className="font-heading font-semibold text-strong mb-2">{en ? "Advantages" : "Voordelen"}</h4>
+                <ul className="space-y-1.5 text-sm text-muted-fg">
+                  {chosen.pros.map((x, i) => <li key={i} className="flex gap-2"><Check className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />{en ? x.en : x.nl}</li>)}
+                </ul>
+              </div>
+              <div className="rounded-2xl border border-app p-4">
+                <h4 className="font-heading font-semibold text-strong mb-2">{en ? "Disadvantages" : "Nadelen"}</h4>
+                <ul className="space-y-1.5 text-sm text-muted-fg">
+                  {chosen.cons.map((x, i) => <li key={i} className="flex gap-2"><X className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />{en ? x.en : x.nl}</li>)}
+                </ul>
+              </div>
+            </div>
+
+            <div className="mt-4 rounded-2xl border border-app p-4">
+              <h4 className="font-heading font-semibold text-strong mb-2">{en ? "Compared to other models" : "Vergelijking met andere modellen"}</h4>
+              <ul className="space-y-1.5 text-sm text-muted-fg">
+                {chosen.compare.map((x, i) => <li key={i} className="flex gap-2"><ChevronRight className="h-4 w-4 text-pear-500 shrink-0 mt-0.5" />{en ? x.en : x.nl}</li>)}
+              </ul>
+            </div>
+
+            <div className="mt-4 rounded-2xl border border-app p-4">
+              <h4 className="font-heading font-semibold text-strong mb-2">{en ? "Price list — Pear Credits" : "Prijslijst — Pear-Credits"}</h4>
+              <div className="divide-y divide-app/60">
+                {chosen.pricing.map((r, i) => (
+                  <div key={i} className="flex items-center justify-between gap-4 py-2 text-sm">
+                    <span className="text-strong">{r.model}</span>
+                    <span className="font-heading font-semibold text-strong whitespace-nowrap">{en ? r.en : r.nl}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Prijzen Pearly / Pear Credits */}
