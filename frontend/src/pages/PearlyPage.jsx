@@ -61,12 +61,22 @@ const MODELS = [
       { nl: "Voldoet standaard aan AVG/GDPR-richtlijnen — data blijft in Europa", en: "Standard AVG/GDPR compliance — data stays in Europe" },
       { nl: "Privacyvriendelijker dan een buitenlandse cloud", en: "More privacy-friendly than a foreign cloud" },
     ],
-    basis_nl: "Reële kost: Mistral ≈ €0,35 per 1M input · Llama 3 ≈ €0,59 per 1M input.",
-    basis_en: "Real cost: Mistral ≈ €0.35 per 1M input · Llama 3 ≈ €0.59 per 1M input.",
+    basis_nl: "Reële kost basis: Mistral ≈ €0,35/M in · Llama ≈ €0,59/M in · GPT-6 · Sol ≈ €2/M in · Claude Opus ≈ €4/M in.",
+    basis_en: "Real base cost: Mistral ≈ €0.35/M in · Llama ≈ €0.59/M in · GPT-6 · Sol ≈ €2/M in · Claude Opus ≈ €4/M in.",
+    versions_nl: "Bij de GPT-6-serie kies je zelf de generatie (bv. 6.3, 6.2, 6.1, 6.0 — meerdere versies terug).",
+    versions_en: "Within the GPT-6 series you pick the generation yourself (e.g. 6.3, 6.2, 6.1, 6.0 — several versions back).",
     pricing: [
       { model: "Mistral", nl: "≈ 0,1 Pear-Credits / prompt", en: "≈ 0.1 Pear Credits / prompt" },
       { model: "Llama 3 (EU)", nl: "≈ 0,2 Pear-Credits / prompt", en: "≈ 0.2 Pear Credits / prompt" },
+      { model: "GPT-6 · Luna", nl: "≈ 0,1 Pear-Credits / prompt", en: "≈ 0.1 Pear Credits / prompt" },
+      { model: "GPT-6 · Terra", nl: "≈ 0,6 Pear-Credits / prompt", en: "≈ 0.6 Pear Credits / prompt" },
+      { model: "GPT-6 · Sol", nl: "≈ 1,2 Pear-Credits / prompt", en: "≈ 1.2 Pear Credits / prompt" },
+      { model: "Claude Sonnet", nl: "≈ 1,2 Pear-Credits / prompt", en: "≈ 1.2 Pear Credits / prompt" },
+      { model: "Claude Opus", nl: "≈ 2,4 Pear-Credits / prompt", en: "≈ 2.4 Pear Credits / prompt" },
+      { model: "Gemini (EU/Ierland)", nl: "≈ 1,0 Pear-Credits / prompt", en: "≈ 1.0 Pear Credits / prompt" },
     ],
+    media_nl: "Foto & video-AI: Gemini (beeld/video), Seedream (foto), Seedance (video) — indicatief per gegenereerd beeld/clip, afhankelijk van tool en resolutie.",
+    media_en: "Image & video AI: Gemini (image/video), Seedream (image), Seedance (video) — indicative per generated image/clip, depends on tool and resolution.",
   },
   {
     flag: "🇨🇳", kind: "cloud", nl: "China", en: "China",
@@ -88,12 +98,20 @@ const MODELS = [
       { nl: "Goedkoopste cloud-model (DeepSeek)", en: "Cheapest cloud model (DeepSeek)" },
       { nl: "Code-performance vergelijkbaar of beter dan westerse modellen", en: "Coding performance comparable or better than Western models" },
     ],
-    basis_nl: "Reële kost: DeepSeek ≈ €0,26 per 1M input · Kimi ≈ €0,19 per 1M input (Kimi-uitvoer is duur: €15,9 per 1M).",
-    basis_en: "Real cost: DeepSeek ≈ €0.26 per 1M input · Kimi ≈ €0.19 per 1M input (Kimi output is pricey: €15.9 per 1M).",
+    basis_nl: "Reële kost basis: DeepSeek ≈ €0,26/M in · Kimi ≈ €0,19/M in (uitvoer duur: €15,9/M) · GPT-6 · Sol ≈ €2/M in.",
+    basis_en: "Real base cost: DeepSeek ≈ €0.26/M in · Kimi ≈ €0.19/M in (output pricey: €15.9/M) · GPT-6 · Sol ≈ €2/M in.",
+    versions_nl: "Bij de GPT-6-serie kies je zelf de generatie (6.3, 6.2, 6.1, 6.0 …).",
+    versions_en: "Within the GPT-6 series you pick the generation (6.3, 6.2, 6.1, 6.0 …).",
     pricing: [
       { model: "DeepSeek", nl: "≈ 0,1 Pear-Credits / prompt", en: "≈ 0.1 Pear Credits / prompt" },
       { model: "Kimi", nl: "≈ 1,3 Pear-Credits / prompt", en: "≈ 1.3 Pear Credits / prompt" },
+      { model: "GPT-6 · Terra", nl: "≈ 0,6 Pear-Credits / prompt", en: "≈ 0.6 Pear Credits / prompt" },
+      { model: "GPT-6 · Sol", nl: "≈ 1,2 Pear-Credits / prompt", en: "≈ 1.2 Pear Credits / prompt" },
+      { model: "Claude Sonnet", nl: "≈ 1,2 Pear-Credits / prompt", en: "≈ 1.2 Pear Credits / prompt" },
+      { model: "Claude Opus", nl: "≈ 2,4 Pear-Credits / prompt", en: "≈ 2.4 Pear Credits / prompt" },
     ],
+    media_nl: "Foto & video-AI: Seedream (foto), Seedance (video), Qwen-Image — indicatief per gegenereerd beeld/clip, afhankelijk van tool en resolutie.",
+    media_en: "Image & video AI: Seedream (image), Seedance (video), Qwen-Image — indicative per generated image/clip, depends on tool and resolution.",
   },
   {
     flag: "🇬🇧", kind: "cloud", nl: "Verenigd Koninkrijk", en: "United Kingdom",
@@ -113,11 +131,19 @@ const MODELS = [
       { nl: "Solide middenweg qua prijs en privacy", en: "A solid middle path on price and privacy" },
       { nl: "Prijzen hoger dan China, lager dan de duurste opties", en: "Pricier than China, cheaper than the most expensive options" },
     ],
-    basis_nl: "Reële kost: GPT-4o ≈ €2,50 per 1M input · Claude Sonnet ≈ €2,00 per 1M input.",
-    basis_en: "Real cost: GPT-4o ≈ €2.50 per 1M input · Claude Sonnet ≈ €2.00 per 1M input.",
+    basis_nl: "Reële kost basis: GPT-6 · Terra ≈ €1/M in · GPT-6 · Sol ≈ €2/M in · Claude Sonnet ≈ €2/M in · Opus ≈ €4/M in.",
+    basis_en: "Real base cost: GPT-6 · Terra ≈ €1/M in · GPT-6 · Sol ≈ €2/M in · Claude Sonnet ≈ €2/M in · Opus ≈ €4/M in.",
+    versions_nl: "GPT-6.3 (Sol) is de nieuwste; je kunt ook een van de 5 oudere versies kiezen (6.3 → 6.2, 6.1, 6.0, …).",
+    versions_en: "GPT-6.3 (Sol) is the newest; you can also pick one of the 5 older versions (6.3 → 6.2, 6.1, 6.0, …).",
     pricing: [
-      { model: "GPT/Claude (VK)", nl: "≈ 1,3 Pear-Credits / prompt", en: "≈ 1.3 Pear Credits / prompt" },
+      { model: "GPT-6 · Terra", nl: "≈ 0,6 Pear-Credits / prompt", en: "≈ 0.6 Pear Credits / prompt" },
+      { model: "GPT-6 · Sol", nl: "≈ 1,2 Pear-Credits / prompt", en: "≈ 1.2 Pear Credits / prompt" },
+      { model: "GPT-6 · Astra", nl: "≈ 4,8 Pear-Credits / prompt", en: "≈ 4.8 Pear Credits / prompt" },
+      { model: "Claude Sonnet", nl: "≈ 1,2 Pear-Credits / prompt", en: "≈ 1.2 Pear Credits / prompt" },
+      { model: "Claude Opus", nl: "≈ 2,4 Pear-Credits / prompt", en: "≈ 2.4 Pear Credits / prompt" },
     ],
+    media_nl: "Foto & video-AI: Gemini (beeld), Seedream (foto) — indicatief per gegenereerd beeld/clip.",
+    media_en: "Image & video AI: Gemini (image), Seedream (image) — indicative per generated image/clip.",
   },
   {
     flag: "🖥️", kind: "hardware", nl: "Lokaal hardware", en: "Local hardware",
@@ -330,6 +356,12 @@ export default function PearlyPage() {
               </div>
               {chosen.basis_nl && (
                 <p className="mt-3 text-xs text-muted-fg">{en ? chosen.basis_en : chosen.basis_nl}</p>
+              )}
+              {chosen.versions_nl && (
+                <p className="mt-2 text-xs text-muted-fg">{en ? chosen.versions_en : chosen.versions_nl}</p>
+              )}
+              {chosen.media_nl && (
+                <p className="mt-2 text-xs font-medium text-pear-600">{en ? chosen.media_en : chosen.media_nl}</p>
               )}
               <p className="mt-2 text-[11px] text-muted-fg">
                 {en
