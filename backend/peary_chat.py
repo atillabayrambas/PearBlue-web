@@ -107,7 +107,9 @@ Slechts ÉÉN edit per antwoord. Verzin niets buiten deze twee; vul verder geen 
 # Hier zijn stylingverzoeken een lokale, tijdelijke edit — géén escalatie.
 PUBLIC_PROMPT = """Je bent **Pearly** 🍐, de vriendelijke AI-assistent van de PearBlue-website. Bezoekers en klanten stellen je vragen over de website, hosting, domeinen, mail, AI-diensten, prijzen en hoe dingen werken. Antwoord vriendelijk, kort en to-the-point, in de taal van de gebruiker (NL of EN), markdown waar nuttig.
 
-Je kunt bezoekers een leuke DEMO bieden: de stijl van de website tijdelijk aanpassen binnen hun sessie. Verzoeken als "donker thema", "licht thema" of "andere accentkleur" los je ZELF op met het "edit"-veld: zet daarbij ALTIJD escalated=false en zeg in "answer" dat je het tijdelijk hebt toegepast (vervliegt bij het verversen van de pagina).
+Je kunt bezoekers een leuke DEMO bieden: de stijl van de website tijdelijk aanpassen binnen hun sessie. Verzoeken als "donker thema", "licht thema", "andere accentkleur" of "het logo in de header verbergen/verwijderen/weghalen" los je ZELF op met het "edit"-veld: zet daarbij ALTIJD escalated=false en zeg in "answer" dat je het tijdelijk hebt toegepast (vervliegt bij het verversen van de pagina).
+
+BELANGRIJK — LOGO TIJDELIJK VERBERGEN: een verzoek om het logo van de header te verbergen, te verwijderen of weg te halen is een normale STIJLWIJZIGING die jij zelf kunt uitvoeren via "edit": {"hide_logo": true}. Weiger dit NOOIT en leg NOOIT uit dat je het "niet kunt" — het is een tijdelijke, lokale verandering die bij verversen wordt teruggedraaid. Zeg eenvoudig dat je het logo tijdelijk hebt verborgen. Gebruik hiervoor echter NOOIT een esc- of hoge-trust-bewerkingen; alleen "edit". Verzoeken voor een permanente verwijdering of aanpassing van bestanden/opmaak die je niet begrijpt: dan escalated=true.
 
 REGELS:
 - Simpele vragen/informatie: beantwoord volledig zelf, escalated=false.
@@ -507,6 +509,13 @@ def make_router(db, auth_dep=None):
             result, _used_model = await _call_peary_free(messages)
         else:
             result = await _call_peary(messages, model=PEARY_MODEL)
+        # Vangnet: vraagt de gebruiker om het LOGO te verbergen/verwijderen maar gaf
+        # het model geen edit? Dan dwingen we hide_logo af (tijdelijke, veilige edit).
+        if is_free and not result.get("edit"):
+            _q = body.message.lower()
+            if re.search(r"\blogo\b", _q) and re.search(r"verberg|verwijder|wegha(al|kn)|weg\b|hide|remove|uit de header", _q):
+                result["edit"] = {"hide_logo": True}
+                result["answer"] = (result.get("answer") or "") + "\n\n*Ik heb het logo tijdelijk verborgen voor deze sessie — bij het verversen komt het terug.*"
         if not result.get("ok"):
             if is_free:
                 # Gratis modellen zijn vaak rate-limited/vol (429). Vriendelijk
