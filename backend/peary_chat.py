@@ -212,6 +212,11 @@ async def _call_peary(messages: list[dict], model: str | None = None) -> dict:
         cost_usd = float(usage.get("total_cost") or 0.0)
     except Exception:
         return {"ok": False, "reason": "Pearly gaf geen bruikbaar antwoord."}
+    # Sommige :free modellen geven `content: null` terug (bv. bij max_tokens-
+    # truncatie of rate-limit). Dan NIET crashen op .strip() — behandel als
+    # mislukte poging zodat de fallback-keten naar het volgende model gaat.
+    if not isinstance(content, str) or not content.strip():
+        return {"ok": False, "reason": "Model gaf een leeg/ongeldig antwoord."}
     cleaned = content.strip()
     if "```json" in cleaned:
         cleaned = cleaned.split("```json", 1)[1].split("```", 1)[0].strip()
