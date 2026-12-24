@@ -1,11 +1,11 @@
-"""Peary — PearBlue AI-assistent (versiechat via OpenRouter/Deepseek).
+"""Pearly — PearBlue AI-assistent (versiechat via OpenRouter/Deepseek).
 
-Peary is een floating AI-chatwidget op de PearBlue-site. Werkt op Pear
+Pearly is een floating AI-chatwidget op de PearBlue-site. Werkt op Pear
 Credits: per bericht wordt de werkelijke OpenRouter-kost (uit usage.total_cost)
 afgeschreven, vermenigvuldigd met PEARY_MARGIN (standaard 2.0 => 100% marge,
 dus prijs = 2x de OpenRouter-kost).
 
-Als Peary het niet zelf kan oplossen (nodig: rechten van Atilla), dan:
+Als Pearly het niet zelf kan oplossen (nodig: rechten van Atilla), dan:
   1. post hij een ticket naar het Discord-kanaal (PEARY_DISCORD_CHANNEL) met
      ping naar Atilla;
   2. krijgt de gebruiker 90% van de afgeschreven credits terug.
@@ -53,7 +53,7 @@ MAX_HISTORY = int(os.environ.get("PEARY_MAX_HISTORY", "12"))
 MIN_BALANCE = int(os.environ.get("PEARY_MIN_BALANCE", "10"))
 
 # Public-mode switchen: PEARY_PUBLIC=1 => iedereen (met geldig service-token)
-# mag chatten (voor de publieke test). Zonder de flag is Peary admin-only en
+# mag chatten (voor de publieke test). Zonder de flag is Pearly admin-only en
 # eisen we dezelfde JWT als de rest van het CMS (rol in CMS-toegang).
 PEARY_PUBLIC = os.environ.get("PEARY_PUBLIC", "") == "1"
 _JWT_SECRET = os.environ.get("JWT_SECRET", "change-me")
@@ -77,7 +77,7 @@ def _rate_ok(ip: str) -> bool:
     dq.append(now)
     return True
 
-SYSTEM_PROMPT = """Je bent **Peary** 🍐, de AI-assistent van PearBlue (nl/be). Je bedient beheerders van klant-sites (bv. het SZ-beheerscherm). Je helpt met website-problemen, afsprakenbeheer, instellingen en vragen over PearBlue. Antwoord vriendelijk, kort en to-the-point, in de taal van de gebruiker (NL of EN), markdown waar nuttig.
+SYSTEM_PROMPT = """Je bent **Pearly** 🍐, de AI-assistent van PearBlue (nl/be). Je bedient beheerders van klant-sites (bv. het SZ-beheerscherm). Je helpt met website-problemen, afsprakenbeheer, instellingen en vragen over PearBlue. Antwoord vriendelijk, kort en to-the-point, in de taal van de gebruiker (NL of EN), markdown waar nuttig.
 
 JE BENT EEN UITVOERDER VIA EEN AGENT. Je hebt GEEN eigen toegang tot de site, Discord of het systeem — maar dat is oké: je geeft elke concrete opdracht door aan een echte AGENT (Hermes) die wél tools heeft en het werk daadwerkelijk uitvoert, of/ook zonder dat de eigenaar tussenkomt. Jij zet als dat even dient "escalated": true.
 
@@ -169,7 +169,7 @@ async def _ensure_sz_client(db):
         {"client": SZ_SITE_CLIENT},
         {"$setOnInsert": {"balance": SZ_SITE_STARTING_CREDITS,
                           "history": [{"at": datetime.now(timezone.utc).isoformat(),
-                                       "kind": "seed", "note": "SZ Peary startpotje"}]}},
+                                       "kind": "seed", "note": "SZ Pearly startpotje"}]}},
         upsert=True,
     )
 
@@ -200,16 +200,16 @@ async def _call_peary(messages: list[dict], model: str | None = None) -> dict:
                     json=relaxed,
                 )
     except Exception as e:
-        return {"ok": False, "reason": f"Peary-aanroep mislukt: {str(e)[:100]}"}
+        return {"ok": False, "reason": f"Pearly-aanroep mislukt: {str(e)[:100]}"}
     if r.status_code != 200:
-        return {"ok": False, "reason": f"Peary-service fout (HTTP {r.status_code})."}
+        return {"ok": False, "reason": f"Pearly-service fout (HTTP {r.status_code})."}
     try:
         data = r.json()
         content = data["choices"][0]["message"]["content"]
         usage = data.get("usage") or {}
         cost_usd = float(usage.get("total_cost") or 0.0)
     except Exception:
-        return {"ok": False, "reason": "Peary gaf geen bruikbaar antwoord."}
+        return {"ok": False, "reason": "Pearly gaf geen bruikbaar antwoord."}
     cleaned = content.strip()
     if "```json" in cleaned:
         cleaned = cleaned.split("```json", 1)[1].split("```", 1)[0].strip()
@@ -248,7 +248,7 @@ async def _call_peary(messages: list[dict], model: str | None = None) -> dict:
                 "edit": None,
                 "cost_usd": cost_usd,
             }
-        return {"ok": False, "reason": "Peary gaf een leeg antwoord terug."}
+        return {"ok": False, "reason": "Pearly gaf een leeg antwoord terug."}
     # Sanitize de "edit" (tijdelijke stijlwijziging voor de Publieke-widget);
     # alleen gecontroleerde weserling: accenthex of donker/licht.
     edit = None
@@ -307,7 +307,7 @@ async def _post_discord_ticket(client_msg: str, reason: str, task_ref: str = "")
         return False
     ref_line = f"\n**Taak-ref:** `{task_ref}`\n" if task_ref else ""
     content = (
-        "🧠 **Peary → agent (automatische uitvoer)**\n"
+        "🧠 **Pearly → agent (automatische uitvoer)**\n"
         "Een beheerder gaf feedback die door de agent zelf afgerond moet worden.\n\n"
         f"**Opdracht/feedback:**\n{client_msg[:400]}\n\n"
         f"**Nodige geautomatiseerde actie:**\n{reason[:400] or 'nog te bepalen'}\n"
@@ -367,7 +367,7 @@ def make_router(db, auth_dep=None):
             # blijven doen (PearBlue houdt 100% marge op elke betaalde run).
             raise HTTPException(402,
                 "Je Pear-credits zijn (bijna) op. Laad je credits op via de "
-                "PearBlue-portal om betaalde opdrachten door Peary te laten "
+                "PearBlue-portal om betaalde opdrachten door Pearly te laten "
                 "uitvoeren.")
 
         history = (body.history or [])[:MAX_HISTORY]
@@ -379,7 +379,7 @@ def make_router(db, auth_dep=None):
 
         result = await _call_peary(messages)
         if not result.get("ok"):
-            raise HTTPException(502, result.get("reason", "Peary fout."))
+            raise HTTPException(502, result.get("reason", "Pearly fout."))
 
         eur_cost = result["cost_usd"] * EUR_PER_USD
         charged = max(1, __import__("math").ceil(PEARY_MARGIN * eur_cost * 100))
@@ -523,7 +523,7 @@ def make_router(db, auth_dep=None):
                 raise HTTPException(429,
                     "Pearly draait nu op een gratis model dat tijdelijk voll/beperkt is. "
                     "Probeer het over een paar minuten opnieuw. 🍐")
-            raise HTTPException(502, result.get("reason", "Peary fout."))
+            raise HTTPException(502, result.get("reason", "Pearly fout."))
 
         # Publieke Pearly-test = GRATIS model. Alleen bij een betaald model
         # rekenen we Pear-credits af (prijs = 2x OpenRouter-kost = 100% marge).

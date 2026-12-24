@@ -151,7 +151,7 @@ export default function PearyWidget() {
       {/* Knop rechtsonder */}
       <button
         onClick={() => setOpen((o) => !o)}
-        aria-label={en ? "Chat with Peary" : "Chat met Peary"}
+        aria-label={en ? "Chat with Pearly" : "Chat met Pearly"}
         className="fixed bottom-5 right-5 z-[70] flex h-14 w-14 items-center justify-center rounded-full text-white shadow-xl hover:scale-105 transition-transform"
         style={{ background: "linear-gradient(135deg,#16a34a,#059669 45%,#0ea5e9)" }}
       >
@@ -175,7 +175,7 @@ export default function PearyWidget() {
             </span>
             <div className="min-w-0 flex-1">
               <p className="font-heading font-semibold leading-tight">
-                Peary <span className="text-[10px] align-middle">🍐</span>
+                Pearly <span className="text-[10px] align-middle">🍐</span>
               </p>
               <p className="text-[11px] text-white/75 leading-tight">
                 {en ? "PearBlue AI, powered by Pear Credits" : "PearBlue AI, aangedreven door Pear Credits"}
@@ -208,7 +208,7 @@ export default function PearyWidget() {
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
               rows={1}
-              placeholder={en ? "Ask Peary a question…" : "Stel Peary een vraag…"}
+              placeholder={en ? "Ask Pearly a question…" : "Stel Pearly een vraag…"}
               className="max-h-28 flex-1 resize-none rounded-lg border border-app bg-muted px-3 py-2 text-sm text-strong placeholder:text-muted-fg outline-none"
             />
             <button

@@ -67,3 +67,7 @@ Testing: iteration_8.json — 25/25 backend, 100% frontend.
 - **Pearly publiek** (PEARY_PUBLIC=1): de AI-widget staat nu óók op de publieke site (naast beheerders), als interactieve demo. Backend-gate schakelt mee (public = service-token + rate-limit; anders admin-JWT).
 - **Sessie-bewerkingen (de leuke demo)**: vraag Pearly om donker thema of een accentkleur → hij past de stijl direct op de pagina toe via een tijdelijke <style>/dark-toggle. Bij verversen staat alles weer normaal (edit verdwijnt). Reset-knop + banner in de widget.
 - **Pearly-infopagina** `/pearly`: complete uitleg met foto's (wat/hoe/Pear-Credits/escalatie + 90% refund/live-demo) + nav-link "Pearly 🍐".
+
+## v0.9.1-Beta (2026-12-10)
+- **Rename Peary → Pearly** overal op PearBlue (widget-label, chat-persoona, foutmeldingen) én de SZBarber-site (ze staan los).
+- Vaste gratis fallback-keten + vangnet zodat "verberg/verwijder logo" altijd hide_logo oplevert; foutweergave in widget toont nu de échte melding.
