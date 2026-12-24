@@ -90,8 +90,8 @@ const MODELS = [
       { nl: "Een van de laagste prijzen (DeepSeek)", en: "One of the lowest prices (DeepSeek)" },
     ],
     cons: [
-      { nl: "Data draait in China", en: "Data runs in China" },
-      { nl: "Content-filters en regelgeving", en: "Content filters and regulation" },
+      { nl: "Sommige modellen blinken vooral uit in code, minder in creatief Nederlands/Europese taalwerk", en: "Some models excel mainly at code, less at creative Dutch/European language" },
+      { nl: "Content-filters en regionale regelgeving", en: "Content filters and regional regulation" },
       { nl: "Sommige tools minder westers gericht", en: "Some tooling less Western-oriented" },
     ],
     compare: [
