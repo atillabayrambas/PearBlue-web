@@ -21,15 +21,15 @@ export default function DeviceMockup({ p, className = "" }) {
           <img src={p.mockup_img_desktop} alt={p.title} loading="lazy" className="w-full rounded-sm" />
         </div>
 
-        {/* Tablet — overlapt rechts, wat lager dan het midden, breder */}
-        <div className="absolute right-[2%] top-[58%] w-[30%] max-w-[180px] rounded-lg bg-slate-900 p-1.5 pb-2 shadow-[0_25px_45px_-10px_rgba(0,0,0,0.45)] ring-1 ring-white/10"
+        {/* Tablet — LIGGEND (landscape), overlapt rechts VOOR de desktop */}
+        <div className="absolute right-[3%] top-[58%] w-[36%] max-w-[210px] rounded-lg bg-slate-900 p-1.5 shadow-[0_25px_45px_-10px_rgba(0,0,0,0.45)] ring-1 ring-white/10"
           style={{ transform: "translateY(-50%) rotate(2deg)" }}>
+          <div className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-1 rounded-full bg-white/15" />
           <img src={p.mockup_img_tablet} alt="" loading="lazy" className="w-full rounded-sm" />
-          <div className="mx-auto mt-1 h-1 w-7 rounded-full bg-white/20" />
         </div>
 
-        {/* Mobile — overlapt links, wat lager dan het midden */}
-        <div className="absolute left-[2%] top-[58%] w-[14%] max-w-[92px] rounded-md bg-slate-900 p-1.5 pb-1.5 shadow-[0_25px_45px_-10px_rgba(0,0,0,0.45)] ring-1 ring-white/10"
+        {/* Mobile — overlapt links VOOR de desktop (niet eraf steken) */}
+        <div className="absolute left-[13%] top-[58%] w-[16%] max-w-[100px] rounded-md bg-slate-900 p-1.5 pb-1.5 shadow-[0_25px_45px_-10px_rgba(0,0,0,0.45)] ring-1 ring-white/10"
           style={{ transform: "translateY(-50%) rotate(-2deg)" }}>
           <div className="mx-auto mb-1 h-1 w-4 rounded-full bg-white/20" />
           <img src={p.mockup_img_mobile} alt="" loading="lazy" className="w-full rounded-sm" />
