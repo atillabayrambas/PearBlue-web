@@ -104,6 +104,11 @@ class Project(BaseModel):
     description_en: Optional[str] = None
     image_url: str
     external_url: Optional[str] = None
+    # Device-mockup screenshots (categorie "websites") — desktop/tablet/mobiel
+    mockup: Optional[str] = None
+    mockup_img_desktop: Optional[str] = None
+    mockup_img_tablet: Optional[str] = None
+    mockup_img_mobile: Optional[str] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
