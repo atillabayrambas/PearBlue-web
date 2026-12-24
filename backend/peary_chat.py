@@ -46,6 +46,14 @@ PEARY_FREE_MODELS = [m.strip() for m in
                      if m.strip()] or _FREE_DEFAULT
 if os.environ.get("PEARY_PUBLIC_MODEL") and PEARY_PUBLIC_MODEL not in PEARY_FREE_MODELS:
     PEARY_FREE_MODELS.insert(0, PEARY_PUBLIC_MODEL)
+# Model-forcing via de app: frontend stuurt een modelkey (x-pearly-route).
+# Alleen geverifieerde OpenRouter-slugs; EU-modellen staan bovenaan (AVG).
+PEARLY_MODEL_SLUGS = {
+    "mistral": "mistralai/mistral-large-2512",
+    "llama": "meta-llama/llama-3.3-70b-instruct",
+    "gemini": "google/gemini-2.5-pro-preview",
+    "deepseek": "deepseek/deepseek-v4-flash-0731",
+}
 PEARY_MARGIN = float(os.environ.get("PEARY_MARGIN", "2.0"))       # 2.0 = 100% marge
 EUR_PER_USD = float(os.environ.get("PEARY_EUR_PER_USD", "0.90"))   # usd -> eur
 REFUND_RATE = float(os.environ.get("PEARY_REFUND", "0.90"))        # 90% terug bij escalatie
@@ -480,6 +488,7 @@ def make_router(db, auth_dep=None):
         body: ChatIn,
         request: Request,
         x_pear_service_token: str = Header(default=""),
+        x_pearly_route: str = Header(default=""),
     ):
         if not OCR_KEY:
             raise HTTPException(503, "PearBlue AI-provider niet geconfigureerd (OPENROUTER_API_KEY ontbreekt).")
@@ -521,11 +530,26 @@ def make_router(db, auth_dep=None):
                 messages.append({"role": h["role"], "content": str(h["content"])[:2000]})
         messages.append({"role": "user", "content": body.message.strip()[:3000]})
 
-        is_free = ":free" in PEARY_PUBLIC_MODEL.lower()
-        if is_free:
+        # Model-forcing: de app stuurt "taak|eu|modelkey" mee. Alleen slugs die
+        # in PEARLY_MODEL_SLUGS staan worden gehonoreerd (EU + deepseek).
+        forced_slug = None
+        try:
+            _rp = (x_pearly_route or "").split("|")
+            _rk = _rp[2].strip() if len(_rp) >= 3 else ""
+            if _rk in PEARLY_MODEL_SLUGS and PEARLY_MODEL_SLUGS[_rk]:
+                forced_slug = PEARLY_MODEL_SLUGS[_rk]
+        except Exception:
+            forced_slug = None
+
+        if forced_slug:
+            result = await _call_peary(messages, model=forced_slug)
+            is_free = False  # geforceerde modellen zijn betaald -> rekent af
+        elif ":free" in PEARY_PUBLIC_MODEL.lower():
             result, _used_model = await _call_peary_free(messages)
+            is_free = True
         else:
             result = await _call_peary(messages, model=PEARY_MODEL)
+            is_free = False
         # Vangnet: vraagt de gebruiker om het LOGO te verbergen/verwijderen maar gaf
         # het model geen edit? Dan dwingen we hide_logo af (tijdelijke, veilige edit).
         if is_free and not result.get("edit"):

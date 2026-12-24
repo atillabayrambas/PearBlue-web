@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
-import { MessageSquare, Plus, Trash2, Send, Sparkles, Bot, Image, Clapperboard, Music, Cpu, Settings, ShieldCheck, Globe, X } from "lucide-react";
+import { MessageSquare, Plus, Trash2, SendHorizontal, Bot, Settings, ShieldCheck, X } from "lucide-react";
 
 const API = process.env.REACT_APP_PEARY_BASE || "https://login.pearblue.nl/api";
 const TOKEN = process.env.REACT_APP_PEARY_SERVICE_TOKEN || "";
@@ -184,9 +184,20 @@ export default function PearlyApp() {
         <div className="px-6 pb-5 max-w-3xl w-full mx-auto">
           <div className="flex items-end gap-2 rounded-2xl border border-[var(--border)] bg-surface p-2 focus-within:ring-1 focus-within:ring-pear-500/50">
             <textarea value={input} rows={1} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} placeholder="Stel Pearly een vraag…" className="flex-1 bg-transparent resize-none outline-none px-2 py-2 max-h-40" />
-            <button onClick={send} disabled={busy || !input.trim()} className="btn-primary h-9 w-9 p-0 flex items-center justify-center disabled:opacity-40"><Send className="h-4 w-4" /></button>
+            <select
+              value={route.auto ? "auto" : ((route.euOnly && !(MODELS.find((m) => m.key === route.model) || {}).eu) ? "auto" : route.model || "auto")}
+              onChange={(e) => { const v = e.target.value; setRoute({ auto: v === "auto", model: v === "auto" ? null : v, euOnly: route.euOnly }); }}
+              title="Dwing een model af — niet-EU staat bij AVG uit"
+              className="h-9 w-32 sm:w-44 shrink-0 rounded-lg border border-[var(--border)] bg-surface px-1.5 text-[11px] text-strong outline-none focus:ring-1 focus:ring-pear-500/60"
+            >
+              <option value="auto">⚙ Auto (RouteLLM)</option>
+              {MODELS.map((m) => (
+                <option key={m.key} value={m.key} disabled={route.euOnly && !m.eu}>{m.flag} {m.name} — {m.ctry} (AVG)</option>
+              ))}
+            </select>
+            <button onClick={send} disabled={busy || !input.trim()} aria-label="Verzenden" className="btn-primary h-9 w-10 p-0 flex items-center justify-center shrink-0 disabled:opacity-40"><SendHorizontal className="h-5 w-5" /></button>
           </div>
-          <p className="text-[10px] text-muted-fg mt-2">RouteLLM kiest automatisch het best passende model · voor Europese gebruikers altijd EU (AVG).</p>
+          <p className="text-[10px] text-muted-fg mt-2">RouteLLM kiest automatisch het best passende model · voor Europese gebruikers altijd EU (AVG). Gebruik de dropdown naast verzenden om een model af te dwingen.</p>
         </div>
       </main>
 
