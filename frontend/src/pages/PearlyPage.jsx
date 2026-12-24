@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { Bot, Sparkles, MessageSquare, Paintbrush, CreditCard, Users, Workflow, ShieldCheck } from "lucide-react";
+import { Bot, Sparkles, MessageSquare, Paintbrush, CreditCard, Users, Workflow, ShieldCheck, Globe, Check, ChevronDown } from "lucide-react";
 import { useLang } from "../i18n/LanguageContext";
 import { usePageSeo } from "../hooks/usePageSeo";
 
@@ -26,12 +26,32 @@ const FEATURES = (en) => [
 const STEPS = (en) => [
   { icon: MessageSquare, nl: "1. Stel een vraag", en: "1. Ask a question",
     d: "Type je vraag in het rondje rechtsonder." },
-  { icon: CreditCard, nl: "2. Betaal per gebruik", en: "2. Pay per use",
-    d: "Elk antwoord kost Pear Credits: prijs = 2× de OpenRouter-kost (100% marge, dus transparant en zonder verrassingen)." },
+  { icon: CreditCard, nl: "2. Betaal met Pear Credits", en: "2. Pay with Pear Credits",
+    d: "Elk antwoord kost Pear Credits — betaalbaar en per gebruik, zonder verborgen kosten." },
   { icon: Users, nl: "3. Mens bij lastige zaken", en: "3. Human for tricky cases",
     d: "Kan Pearly het niet zelf? Dan wordt het doorgezet naar PearBlue en krijg je 90% van de credits terug." },
-  { icon: ShieldCheck, nl: "4. Betrouwbaar", en: "4. Trusted",
-    d: "Op OpenRouter (Deepseek). Snel, veilig, en jij houdt de marge." },
+  { icon: Globe, nl: "4. Kies je model", en: "4. Choose your model",
+    d: "Je kiest zelf per land welk AI-cloud-model Pearly gebruikt — zie de keuzeknop hieronder." },
+];
+
+// Model-keuze per LAND + vlag (geen modelnamen). Benadrukt "welk land" de cloud
+// draait. Lokaal is mogelijk maar brengt extra complexiteit mee.
+const MODELS = [
+  { flag: "🇺🇸", nl: "Verenigde Staten", en: "United States", hint_nl: "Zeer snel, breed.", hint_en: "Very fast, broad." },
+  { flag: "🇪🇺", nl: "Europa", en: "Europe", hint_nl: "Lokale datacentra, GDPR.", hint_en: "Local datacentres, GDPR." },
+  { flag: "🇨🇳", nl: "China", en: "China", hint_nl: "Sterk in AI-modellen.", hint_en: "Strong in AI models." },
+  { flag: "🇬🇧", nl: "Verenigd Koninkrijk", en: "United Kingdom", hint_nl: "Stevig en betrouwbaar.", hint_en: "Solid and reliable." },
+  { flag: "🖥️", nl: "Lokaal (eigen hardware)", en: "Local (your hardware)", hint_nl: "Volledige controle, vraagt meer techniek.", hint_en: "Full control, needs more setup." },
+];
+
+const PRICING = (en) => [
+  { nl: "Pearly AI-chat op de website", en: "Pearly AI chat on the website", p: en ? "Free demo" : "Gratis demo" },
+  { nl: "Pear Credits — prepaid AI-tegoed", en: "Pear Credits — prepaid AI balance", p: "€29 – €149/mnd" },
+  { nl: "Eigen AI-assistent (setup)", en: "Your own AI assistant (setup)", p: "€450 eenmalig" },
+  { nl: "Eigen AI-assistent (beheer)", en: "Your own AI assistant (management)", p: "€49/mnd" },
+  { nl: "AI-website met koppelingen & automatiseringen", en: "AI website with integrations & automations", p: "€350 setup" },
+  { nl: "AI Domotica — slimme automatisering", en: "AI Domotica — smart automation", p: "vanaf €120" },
+  { nl: "Maatwerk AI-applicatie", en: "Custom AI application", p: en ? "from €500" : "vanaf €500" },
 ];
 
 export default function PearlyPage() {
@@ -40,6 +60,17 @@ export default function PearlyPage() {
   usePageSeo({ title: "Pearly — PearBlue AI-assistent", description: "Alles over Pearly: de AI-assistent van PearBlue, op basis van Pear Credits.", path: "/pearly" });
   const f = FEATURES(en);
   const s = STEPS(en);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [choice, setChoice] = useState(() => {
+    try { return localStorage.getItem("pearly_model_country") || ""; } catch (_) { return ""; }
+  });
+  const pick = (idx) => {
+    const c = MODELS[idx];
+    setChoice(c.flag);
+    try { localStorage.setItem("pearly_model_country", c.flag); } catch (_) {}
+    setPickerOpen(false);
+  };
+  const chosen = MODELS.find((m) => m.flag === choice);
 
   return (
     <div data-testid="page-pearly">
@@ -52,7 +83,7 @@ export default function PearlyPage() {
             </h1>
             <p className="mt-5 text-lg text-muted-fg max-w-xl">
               {en
-                ? "Pearly is de slimme assistent van PearBlue: hij helpt met website-problemen, beantwoordt al je vragen en kan — even voor de lol — de stijl van de website tijdelijk aanpassen."
+                ? "Pearly is the smart assistant of PearBlue: he helps with website issues, answers all your questions and can — just for fun — temporarily adjust the site's styling."
                 : "Pearly is de slimme assistent van PearBlue: hij helpt met website-problemen, beantwoordt al je vragen en kan — even voor de lol — de stijl van de website tijdelijk aanpassen."}
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
@@ -100,6 +131,65 @@ export default function PearlyPage() {
             );
           })}
         </div>
+
+        {/* Model-keuze per land */}
+        <div className="mt-10 rounded-2xl border border-app surface p-6 lg:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h3 className="font-heading text-xl font-semibold text-strong flex items-center gap-2"><Globe className="h-5 w-5 text-pear-500" /> {en ? "Choose your AI model" : "Kies je AI-model"}</h3>
+              <p className="mt-1 text-sm text-muted-fg max-w-xl">
+                {en
+                  ? "Pick which country's cloud the AI runs in — each option is a provider region. You keep full control."
+                  : "Kies in welk land de AI draait — elke optie is een cloudregio. De modelnamen blijven voor jou, hier tel je alleen het land."}
+              </p>
+            </div>
+            <button type="button" onClick={() => setPickerOpen((o) => !o)}
+              className="btn-primary inline-flex items-center gap-2">
+              {choice ? `${choice} ${en ? "selected" : "gekozen"}` : (en ? "Choose a country" : "Kies een land")} <ChevronDown className="h-4 w-4" />
+            </button>
+          </div>
+
+          {pickerOpen && (
+            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              {MODELS.map((m, i) => (
+                <button key={i} onClick={() => pick(i)}
+                  className={`rounded-2xl border p-4 text-left transition ${choice === m.flag ? "border-pear-500 bg-pear-500/5" : "border-app hover:border-pear-500"}`}>
+                  <div className="text-3xl">{m.flag}</div>
+                  <div className="mt-2 font-semibold text-strong text-sm">{en ? m.en : m.nl}</div>
+                  <div className="mt-0.5 text-xs text-muted-fg">{en ? m.hint_en : m.hint_nl}</div>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {choice && (
+            <p className="mt-4 text-sm text-muted-fg">
+              {en ? `Your AI runs in: ${chosen?.flag} ${chosen?.en}.` : `Jouw AI draait in: ${chosen?.flag} ${chosen?.nl}.`}
+              {choice === "🖥️" && " " + (en ? "Local setup needs more technical work." : "Lokaal vraagt meer technisch werk.")}
+            </p>
+          )}
+        </div>
+      </section>
+
+      {/* Prijzen Pearly / Pear Credits */}
+      <section className="max-w-7xl mx-auto px-6 lg:px-10 py-14">
+        <div className="max-w-3xl mx-auto rounded-3xl border border-app surface p-8 lg:p-10">
+          <p className="overline mb-3">{en ? "Pricing" : "Prijzen"}</p>
+          <h2 className="font-heading text-3xl font-medium text-strong">{en ? "Pearly & Pear Credits" : "Pearly & Pear Credits"}</h2>
+          <p className="mt-3 text-muted-fg">
+            {en
+              ? "Pay per use with Pear Credits — transparent and fair. You only pay for what you actually use."
+              : "Betaal per gebruik met Pear Credits — transparant en eerlijk. Je betaalt alleen voor wat je echt gebruikt."}
+          </p>
+          <div className="mt-6 divide-y divide-app">
+            {PRICING(en).map((r) => (
+              <div key={r.nl} className="flex items-center justify-between gap-4 py-3">
+                <span className="text-sm text-strong">{en ? r.en : r.nl}</span>
+                <span className="font-heading font-semibold text-strong whitespace-nowrap">{r.p}</span>
+              </div>
+            ))}
+          </div>
+        </div>
       </section>
 
       {/* Tijdelijke styling */}
@@ -107,10 +197,10 @@ export default function PearlyPage() {
         <div className="grid lg:grid-cols-2 gap-10 items-center rounded-3xl border border-app surface p-8 lg:p-12">
           <div>
             <p className="overline mb-4">{en ? "Live demo" : "Live demo"}</p>
-            <h2 className="font-heading text-3xl font-medium text-strong">{en ? "Pas de site even aan — verdwijnt bij verversen" : "Pas de site even aan — verdwijnt bij verversen"}</h2>
+            <h2 className="font-heading text-3xl font-medium text-strong">{en ? "Adjust the site live — gone on refresh" : "Pas de site even aan — verdwijnt bij verversen"}</h2>
             <p className="mt-4 text-muted-fg">
               {en
-                ? "Open Pearly rechtsonder en vraag bijvoorbeeld om donker thema of een andere accentkleur. Pearly past de stijl op de pagina direct toe, alleen binnen je huidige sessie. Zodra je ververst, staat alles weer op normaal."
+                ? "Open Pearly bottom-right and ask to switch to dark mode or change the accent color. Pearly applies the style directly, only within your current session. A refresh resets everything."
                 : "Open Pearly rechtsonder en vraag bijvoorbeeld om donker thema of een andere accentkleur. Pearly past de stijl op de pagina direct toe, alleen binnen je huidige sessie. Zodra je ververst, staat alles weer op normaal."}
             </p>
           </div>

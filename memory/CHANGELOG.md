@@ -76,3 +76,7 @@ Testing: iteration_8.json — 25/25 backend, 100% frontend.
 - ~~Hero-tekst permanent → "Digitaal en snitchy"~~ **TERUGGEDRAAID** (fout: Pearly bewerkingen mogen NOOIT permanent). Pearly-eds zijn tijdelijk/lokaal in de sessie en vervallen bij verversen.
 - **Pearly-widget**: fetch met 60s-timeout + échte foutmelding (fix "Failed to fetch").
 - **Portfolio device-mockups**: website-projecten (met mockup-screenshots) tonen de site in desktop-, tablet- en mobiel-browserframe i.p.v. één volledige foto. SZ-project heeft nu 3 device-screenshots.
+
+## v0.9.3-Beta (2026-12-24)
+- **Pearly-pagina** (/pearly): "OpenRouter/100%-marge"-praat vervangen door neutrale uitleg + **model-per-land-kiezer** (🇺🇸🇪🇺🇨🇳🇬🇧 / lokaal, geen modelnamen) en een **Pearly/Pear-Credits-prijstabel**.
+- Principe: nooit marge/inkoop aan klanten communiceren; alleen eerlijke prijs + waarde van Pear Credits.
