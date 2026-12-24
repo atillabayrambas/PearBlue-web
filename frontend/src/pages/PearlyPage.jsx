@@ -34,14 +34,32 @@ const STEPS = (en) => [
     d: "Je kiest zelf per land welk AI-cloud-model Pearly gebruikt — zie de keuzeknop hieronder." },
 ];
 
-// Model-keuze per LAND + vlag (geen modelnamen). Benadrukt "welk land" de cloud
-// draait. Lokaal is mogelijk maar brengt extra complexiteit mee.
+// Model-keuze per LAND + vlag. Per land: indicatieve Pear-Credits-prijs die
+// PearBlue als verkoopprijs hanteert (zodanig dat er marge op zit), plus
+// voorbeeld-modellen ("Denk aan modellen zoals …"). Prijzen bijstellen doe je
+// hier in de code (of later via CMS).
 const MODELS = [
-  { flag: "🇺🇸", nl: "Verenigde Staten", en: "United States", hint_nl: "Zeer snel, breed.", hint_en: "Very fast, broad." },
-  { flag: "🇪🇺", nl: "Europa", en: "Europe", hint_nl: "Lokale datacentra, GDPR.", hint_en: "Local datacentres, GDPR." },
-  { flag: "🇨🇳", nl: "China", en: "China", hint_nl: "Sterk in AI-modellen.", hint_en: "Strong in AI models." },
-  { flag: "🇬🇧", nl: "Verenigd Koninkrijk", en: "United Kingdom", hint_nl: "Stevig en betrouwbaar.", hint_en: "Solid and reliable." },
-  { flag: "🖥️", nl: "Lokaal (eigen hardware)", en: "Local (your hardware)", hint_nl: "Volledige controle, vraagt meer techniek.", hint_en: "Full control, needs more setup." },
+  { flag: "🇺🇸", nl: "Verenigde Staten", en: "United States",
+    price_nl: "Pear-Credits vanaf €15/mnd", price_en: "Pear Credits from €15/mo",
+    models: ["ChatGPT (GPT)", "Claude", "Gemini"],
+    hint_nl: "Zeer snel en breed.", hint_en: "Very fast and broad." },
+  { flag: "🇪🇺", nl: "Europa", en: "Europe",
+    price_nl: "Pear-Credits vanaf €18/mnd", price_en: "Pear Credits from €18/mo",
+    models: ["Mistral", "Llama 3 (EU)", "GPT (EU-regio)"],
+    hint_nl: "Lokale datacentra, GDPR.", hint_en: "Local datacentres, GDPR." },
+  { flag: "🇨🇳", nl: "China", en: "China",
+    price_nl: "Pear-Credits vanaf €9/mnd", price_en: "Pear Credits from €9/mo",
+    models: ["DeepSeek", "Qwen", "Kimi"],
+    hint_nl: "Sterk in AI-modellen én goedkoop.", hint_en: "Strong in AI models and cheap." },
+  { flag: "🇬🇧", nl: "Verenigd Koninkrijk", en: "United Kingdom",
+    price_nl: "Pear-Credits vanaf €16/mnd", price_en: "Pear Credits from €16/mo",
+    models: ["GPT/Claude (VK-regio)", "Llama 3"],
+    hint_nl: "Stevig en betrouwbaar.", hint_en: "Solid and reliable." },
+  { flag: "🖥️", nl: "Lokaal (eigen hardware)", en: "Local (your hardware)",
+    price_nl: "eenmalig vanaf €500", price_en: "one-off from €500",
+    models: ["Afhankelijk van je systeem"],
+    hint_nl: "Volledige controle, maar nadelen t.o.v. cloud: afhankelijk van je systeem, minder snelheids-updates en extra energie.",
+    hint_en: "Full control, but trade-offs vs cloud: depends on your system, slower updates and extra power." },
 ];
 
 const PRICING = (en) => [
@@ -156,7 +174,11 @@ export default function PearlyPage() {
                   className={`rounded-2xl border p-4 text-left transition ${choice === m.flag ? "border-pear-500 bg-pear-500/5" : "border-app hover:border-pear-500"}`}>
                   <div className="text-3xl">{m.flag}</div>
                   <div className="mt-2 font-semibold text-strong text-sm">{en ? m.en : m.nl}</div>
-                  <div className="mt-0.5 text-xs text-muted-fg">{en ? m.hint_en : m.hint_nl}</div>
+                  <div className="mt-1 text-sm font-semibold text-pear-600">{en ? m.price_en : m.price_nl}</div>
+                  <div className="mt-1.5 text-xs text-muted-fg">
+                    {en ? "Think of models like" : "Denk aan modellen zoals"} {m.models.join(", ")}.
+                  </div>
+                  <div className="mt-1 text-xs text-muted-fg">{en ? m.hint_en : m.hint_nl}</div>
                 </button>
               ))}
             </div>
