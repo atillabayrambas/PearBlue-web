@@ -287,7 +287,17 @@ async def _call_peary_free(messages: list[dict]) -> tuple[dict, str]:
         if r.get("ok"):
             return r, m
         last_err = r.get("reason", "") or last_err
-    return {"ok": False, "reason": last_err or "alle gratis modellen gaven geen antwoord"}, ""
+    # Laatste redmiddel: de goedkope betaalde fallback (deepseek ≈ €0,001 per
+    # prompt, vrijwel gratis) zodat de publieke test altijd een antwoord krijgt
+    # — zelfs als alle :free modellen tijdelijk vol zitten (gedeelde pool).
+    try:
+        r = await _call_peary(messages, model=PEARY_MODEL)
+        if r.get("ok"):
+            return r, f"{PEARY_MODEL} (fallback)"
+        last_err = r.get("reason", "") or last_err
+    except Exception:
+        pass
+    return {"ok": False, "reason": last_err or "alle modellen gaven geen antwoord"}, ""
 
 
 async def _credit_charge(db, client: str, credits: int, kind: str, model: str, was_refund: bool = False):
