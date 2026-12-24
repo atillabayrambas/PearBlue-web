@@ -44,7 +44,7 @@ const STEPS = (en) => [
 const MODELS = [
   {
     flag: "🇪🇺", kind: "cloud", nl: "Europa", en: "Europe",
-    price_nl: "Pear-Credits vanaf €18/mnd", price_en: "Pear Credits from €18/mo",
+    price_nl: "vanaf ≈ 0,1 cr/prompt", price_en: "from ≈ 0.1 cr/prompt",
     models: ["Mistral", "Llama 3 (EU)", "GPT (EU-regio)"],
     uitleg_nl: "Europese modellen draaien in EU-datacentra: sterke focus op privacy en GDPR, met solide prestaties.",
     uitleg_en: "European models run in EU datacentres: strong focus on privacy and GDPR, with solid performance.",
@@ -70,14 +70,14 @@ const MODELS = [
   },
   {
     flag: "🇨🇳", kind: "cloud", nl: "China", en: "China",
-    price_nl: "Pear-Credits vanaf €9/mnd", price_en: "Pear Credits from €9/mo",
+    price_nl: "vanaf ≈ 0,1 cr/prompt", price_en: "from ≈ 0.1 cr/prompt",
     models: ["DeepSeek", "Qwen", "Kimi"],
     uitleg_nl: "Chinese AI is sterk in modellen én goedkoop — uitstekende waarde, vooral bekend om sterke code- en taalprestaties.",
     uitleg_en: "Chinese AI is strong in models and cheap — excellent value, especially known for strong coding and language performance.",
     pros: [
       { nl: "Sterk in AI-modellen, én goedkoop", en: "Strong in AI models, and cheap" },
       { nl: "Uitstekend in code (DeepSeek, Qwen)", en: "Excellent at code (DeepSeek, Qwen)" },
-      { nl: "Laagste cloudprijs per gebruik", en: "Lowest cloud price per use" },
+      { nl: "Een van de laagste prijzen (DeepSeek)", en: "One of the lowest prices (DeepSeek)" },
     ],
     cons: [
       { nl: "Data draait in China", en: "Data runs in China" },
@@ -85,7 +85,7 @@ const MODELS = [
       { nl: "Sommige tools minder westers gericht", en: "Some tooling less Western-oriented" },
     ],
     compare: [
-      { nl: "Goedkoopste cloud-optie", en: "Cheapest cloud option" },
+      { nl: "Goedkoopste cloud-model (DeepSeek)", en: "Cheapest cloud model (DeepSeek)" },
       { nl: "Code-performance vergelijkbaar of beter dan westerse modellen", en: "Coding performance comparable or better than Western models" },
     ],
     basis_nl: "Reële kost: DeepSeek ≈ €0,26 per 1M input · Kimi ≈ €0,19 per 1M input (Kimi-uitvoer is duur: €15,9 per 1M).",
@@ -97,7 +97,7 @@ const MODELS = [
   },
   {
     flag: "🇬🇧", kind: "cloud", nl: "Verenigd Koninkrijk", en: "United Kingdom",
-    price_nl: "Pear-Credits vanaf €16/mnd", price_en: "Pear Credits from €16/mo",
+    price_nl: "vanaf ≈ 1,3 cr/prompt", price_en: "from ≈ 1.3 cr/prompt",
     models: ["GPT/Claude (VK-regio)", "Llama 3"],
     uitleg_nl: "Britse modellen bieden een solide, betrouwbaar alternatief dichtbij, met stevige governance en lage latentie.",
     uitleg_en: "UK models provide a solid, reliable, close-by alternative with strong governance and low latency.",
