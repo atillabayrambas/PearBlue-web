@@ -61,9 +61,11 @@ const MODELS = [
       { nl: "Voldoet standaard aan AVG/GDPR-richtlijnen — data blijft in Europa", en: "Standard AVG/GDPR compliance — data stays in Europe" },
       { nl: "Privacyvriendelijker dan een buitenlandse cloud", en: "More privacy-friendly than a foreign cloud" },
     ],
+    basis_nl: "Reële kost: Mistral ≈ €0,35 per 1M input · Llama 3 ≈ €0,59 per 1M input.",
+    basis_en: "Real cost: Mistral ≈ €0.35 per 1M input · Llama 3 ≈ €0.59 per 1M input.",
     pricing: [
-      { model: "Mistral", nl: "€7 / 1.000 credits", en: "€7 / 1,000 credits" },
-      { model: "Llama 3 (EU)", nl: "€6 / 1.000 credits", en: "€6 / 1,000 credits" },
+      { model: "Mistral", nl: "≈ 0,1 Pear-Credits / prompt", en: "≈ 0.1 Pear Credits / prompt" },
+      { model: "Llama 3 (EU)", nl: "≈ 0,2 Pear-Credits / prompt", en: "≈ 0.2 Pear Credits / prompt" },
     ],
   },
   {
@@ -86,10 +88,11 @@ const MODELS = [
       { nl: "Goedkoopste cloud-optie", en: "Cheapest cloud option" },
       { nl: "Code-performance vergelijkbaar of beter dan westerse modellen", en: "Coding performance comparable or better than Western models" },
     ],
+    basis_nl: "Reële kost: DeepSeek ≈ €0,26 per 1M input · Kimi ≈ €0,19 per 1M input (Kimi-uitvoer is duur: €15,9 per 1M).",
+    basis_en: "Real cost: DeepSeek ≈ €0.26 per 1M input · Kimi ≈ €0.19 per 1M input (Kimi output is pricey: €15.9 per 1M).",
     pricing: [
-      { model: "DeepSeek", nl: "€3 / 1.000 credits", en: "€3 / 1,000 credits" },
-      { model: "Qwen", nl: "€3 / 1.000 credits", en: "€3 / 1,000 credits" },
-      { model: "Kimi", nl: "€4 / 1.000 credits", en: "€4 / 1,000 credits" },
+      { model: "DeepSeek", nl: "≈ 0,1 Pear-Credits / prompt", en: "≈ 0.1 Pear Credits / prompt" },
+      { model: "Kimi", nl: "≈ 1,3 Pear-Credits / prompt", en: "≈ 1.3 Pear Credits / prompt" },
     ],
   },
   {
@@ -110,8 +113,10 @@ const MODELS = [
       { nl: "Solide middenweg qua prijs en privacy", en: "A solid middle path on price and privacy" },
       { nl: "Prijzen hoger dan China, lager dan de duurste opties", en: "Pricier than China, cheaper than the most expensive options" },
     ],
+    basis_nl: "Reële kost: GPT-4o ≈ €2,50 per 1M input · Claude Sonnet ≈ €2,00 per 1M input.",
+    basis_en: "Real cost: GPT-4o ≈ €2.50 per 1M input · Claude Sonnet ≈ €2.00 per 1M input.",
     pricing: [
-      { model: "GPT/Claude (VK)", nl: "€10 / 1.000 credits", en: "€10 / 1,000 credits" },
+      { model: "GPT/Claude (VK)", nl: "≈ 1,3 Pear-Credits / prompt", en: "≈ 1.3 Pear Credits / prompt" },
     ],
   },
   {
@@ -323,6 +328,14 @@ export default function PearlyPage() {
                   </div>
                 ))}
               </div>
+              {chosen.basis_nl && (
+                <p className="mt-3 text-xs text-muted-fg">{en ? chosen.basis_en : chosen.basis_nl}</p>
+              )}
+              <p className="mt-2 text-[11px] text-muted-fg">
+                {en
+                  ? "Method: ±1,000 input + ±400 output tokens per prompt × PearBlue margin; 1 Pear Credit = €0.01. Indicative — actual usage varies."
+                  : "Rekenmethode: ±1.000 input- + ±400 output-tokens per prompt × PearBlue-dekkingsmarge; 1 Pear-Credit = €0,01. Indicatief — werkelijk verbruik kan verschillen."}
+              </p>
             </div>
           </div>
         )}
