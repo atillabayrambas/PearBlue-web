@@ -29,7 +29,7 @@ export default function DeviceMockup({ p, className = "" }) {
         </div>
 
         {/* Mobile — overlapt links VOOR de desktop (niet eraf steken) */}
-        <div className="absolute left-[13%] top-[58%] w-[16%] max-w-[100px] rounded-md bg-slate-900 p-1.5 pb-1.5 shadow-[0_25px_45px_-10px_rgba(0,0,0,0.45)] ring-1 ring-white/10"
+        <div className="absolute left-[9%] top-[58%] w-[16%] max-w-[100px] rounded-md bg-slate-900 p-1.5 pb-1.5 shadow-[0_25px_45px_-10px_rgba(0,0,0,0.45)] ring-1 ring-white/10"
           style={{ transform: "translateY(-50%) rotate(-2deg)" }}>
           <div className="mx-auto mb-1 h-1 w-4 rounded-full bg-white/20" />
           <img src={p.mockup_img_mobile} alt="" loading="lazy" className="w-full rounded-sm" />

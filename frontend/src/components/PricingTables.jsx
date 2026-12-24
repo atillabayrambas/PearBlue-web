@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Check, Globe, Server, ShieldCheck, ArrowRight, Sparkles } from "lucide-react";
+import { Check, Globe, Server, ShieldCheck, ArrowRight, Sparkles, Bot } from "lucide-react";
 import { useLang } from "../i18n/LanguageContext";
 
 export const PricingTables = () => {
@@ -53,6 +53,19 @@ export const PricingTables = () => {
       features: cyberFeatures,
       accent: false,
     },
+    {
+      key: "ai",
+      icon: Bot,
+      title: t("pricing.ai_title"),
+      from: t("pricing.ai_from"),
+      description: lang === "nl"
+        ? "Pearly, de AI-assistent van PearBlue: beantwoordt vragen, styling-suggesties en automatiseringen. Betaal met Pear-Credits."
+        : "Pearly, PearBlue's AI assistant: answers questions, styling tweaks and automations. Pay with Pear Credits.",
+      features: lang === "nl"
+        ? ["Pearly AI-assistent op je website", "Pear-Credits (prepaid AI-tegoed)", "Kies model: lokaal of cloud", "Automatiseringen & koppelingen", "Hulp bij website, content & taken", "Gratis testprompts"]
+        : ["Pearly AI assistant on your site", "Pear Credits (prepaid AI balance)", "Pick model: local or cloud", "Automations & integrations", "Website, content & task help", "Free test prompts"],
+      accent: false,
+    },
   ];
 
   return (
@@ -65,7 +78,7 @@ export const PricingTables = () => {
         <p className="mt-4 text-lg text-muted-fg leading-relaxed">{t("pricing.subtitle")}</p>
       </div>
 
-      <div className="mt-14 grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="mt-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {tiers.map((tier, i) => (
           <motion.article
             key={tier.key}
