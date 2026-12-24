@@ -17,8 +17,8 @@ const FEATURES = (en) => [
     d: "Beantwoordt vragen over de website, hosting, domeinen, mail en AI-diensten — in jouw taal." },
   { icon: Workflow, nl: "Automatiseringen & AI-apps", en: "Automations & AI apps",
     d: "Koppelingen tussen je tools, AI-applicaties en oneindige automatiseringsflows op basis van Pear Credits." },
-  { icon: Paintbrush, nl: "Stijl-demo (tijdelijk)", en: "Styling demo (temporary)",
-    d: "Vraag Pearly om donker thema of een accentkleur en hij past de site direct aan. Bij verversen staat alles weer normaal." },
+  { icon: Paintbrush, nl: "Website aanpassen", en: "Edit the website",
+    d: "Beheerders kunnen via Pearly in het beheerportaal de website definitief aanpassen. Op pearblue.nl is de styling voor publiek een showcase om te testen — tijdelijk, vervalt bij verversen." },
   { icon: Bot, nl: "Eigen assistent", en: "Your own assistant",
     d: "Een privé AI-assistent gekoppeld aan jouw documenten en systemen, onder jouw merk." },
 ];
@@ -353,12 +353,12 @@ export default function PearlyPage() {
       <section className="max-w-7xl mx-auto px-6 lg:px-10 py-14">
         <div className="grid lg:grid-cols-2 gap-10 items-center rounded-3xl border border-app surface p-8 lg:p-12">
           <div>
-            <p className="overline mb-4">{en ? "Live demo" : "Live demo"}</p>
-            <h2 className="font-heading text-3xl font-medium text-strong">{en ? "Adjust the site live — gone on refresh" : "Pas de site even aan — verdwijnt bij verversen"}</h2>
+            <p className="overline mb-4">{en ? "Live showcase" : "Live showcase"}</p>
+            <h2 className="font-heading text-3xl font-medium text-strong">{en ? "Two ways — showcase & permanent" : "Twee manieren — showcase & definitief"}</h2>
             <p className="mt-4 text-muted-fg">
               {en
-                ? "Open Pearly bottom-right and ask to switch to dark mode or change the accent color. Pearly applies the style directly, only within your current session. A refresh resets everything."
-                : "Open Pearly rechtsonder en vraag bijvoorbeeld om donker thema of een andere accentkleur. Pearly past de stijl op de pagina direct toe, alleen binnen je huidige sessie. Zodra je ververst, staat alles weer op normaal."}
+                ? "For the public this page is a showcase: open Pearly bottom-right and ask for a dark theme or accent colour — it applies live, and a refresh resets everything. Admins use Pearly in the management portal to make permanent website changes."
+                : "Voor publiek is dit een showcase: open Pearly rechtsonder en vraag om donker thema of een accentkleur — hij past het live toe, en bij verversen staat alles weer normaal. Beheerders gebruiken Pearly in het beheerportaal voor definitieve aanpassingen aan de website."}
             </p>
           </div>
           <div className="grid grid-cols-2 gap-3">
