@@ -73,6 +73,6 @@ Testing: iteration_8.json — 25/25 backend, 100% frontend.
 - Vaste gratis fallback-keten + vangnet zodat "verberg/verwijder logo" altijd hide_logo oplevert; foutweergave in widget toont nu de échte melding.
 
 ## v0.9.2-Beta (2026-12-24)
-- **Hero-tekst**: "Digitaal veilig én vers, fruitig voor MKB en particulier." → **"Digitaal en snitchy"** (NL+EN).
+- ~~Hero-tekst permanent → "Digitaal en snitchy"~~ **TERUGGEDRAAID** (fout: Pearly bewerkingen mogen NOOIT permanent). Pearly-eds zijn tijdelijk/lokaal in de sessie en vervallen bij verversen.
 - **Pearly-widget**: fetch met 60s-timeout + échte foutmelding (fix "Failed to fetch").
 - **Portfolio device-mockups**: website-projecten (met mockup-screenshots) tonen de site in desktop-, tablet- en mobiel-browserframe i.p.v. één volledige foto. SZ-project heeft nu 3 device-screenshots.
