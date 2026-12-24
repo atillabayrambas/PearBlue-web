@@ -39,34 +39,9 @@ const STEPS = (en) => [
 // "Lokaal hardware" en "Lokaal model" zijn TWEE aparte keuzes:
 //   • Lokaal hardware = apparaat dat bij jou draait (Raspberry Pi, Homey, …),
 //     privé én zakelijk, eenmalig vanaf €500.
-//   • Lokaal model     = een model dat gratis lokaal draait (bv. via Hermes),
+//   • Lokaal model     = een gratis open-source-LLM die lokaal draait,
 //     0 Pear-Credits per gebruik.
 const MODELS = [
-  {
-    flag: "🇺🇸", kind: "cloud", nl: "Verenigde Staten", en: "United States",
-    price_nl: "Pear-Credits vanaf €15/mnd", price_en: "Pear Credits from €15/mo",
-    models: ["ChatGPT (GPT)", "Claude", "Gemini"],
-    uitleg_nl: "Amerikaanse AI-modellen zijn de bekendste en meest volwassen: breed inzetbaar voor tekst, beeld, analyse en automatisering.",
-    uitleg_en: "American AI models are the most well-known and mature: broadly capable for text, image, analysis and automation.",
-    pros: [
-      { nl: "Breedste en volwassenste keuze", en: "Broadest, most mature choice" },
-      { nl: "Sterk in creatief én zakelijk taalwerk", en: "Strong in creative and business writing" },
-      { nl: "Grote ecosystemen, tools en adoptie", en: "Large ecosystems, tooling and adoption" },
-    ],
-    cons: [
-      { nl: "Vaak duurder per gebruik", en: "Often pricier per use" },
-      { nl: "Data draait in de VS — privacyoverweging", en: "Data runs in the US — privacy consideration" },
-    ],
-    compare: [
-      { nl: "Capabeler dan gratis lokale modellen", en: "More capable than free local models" },
-      { nl: "Duurder dan China, en zwakker in code dan DeepSeek", en: "Costlier than China, and weaker at code than DeepSeek" },
-    ],
-    pricing: [
-      { model: "ChatGPT (GPT)", nl: "€9 / 1.000 credits", en: "€9 / 1,000 credits" },
-      { model: "Claude", nl: "€12 / 1.000 credits", en: "€12 / 1,000 credits" },
-      { model: "Gemini", nl: "€10 / 1.000 credits", en: "€10 / 1,000 credits" },
-    ],
-  },
   {
     flag: "🇪🇺", kind: "cloud", nl: "Europa", en: "Europe",
     price_nl: "Pear-Credits vanaf €18/mnd", price_en: "Pear Credits from €18/mo",
@@ -79,12 +54,12 @@ const MODELS = [
       { nl: "Sterke Franse modellen (Mistral)", en: "Strong French models (Mistral)" },
     ],
     cons: [
-      { nl: "Iets kleiner aanbod dan de VS", en: "Smaller offering than the US" },
+      { nl: "Iets kleiner aanbod dan China", en: "Smaller offering than China" },
       { nl: "Gemiddelde prijs per gebruik", en: "Average price per use" },
     ],
     compare: [
-      { nl: "Privacygevoeliger dan de VS of China", en: "More privacy-friendly than the US or China" },
-      { nl: "Prijzen liggen rond die van de VS", en: "Pricing is around US levels" },
+      { nl: "Voldoet standaard aan AVG/GDPR-richtlijnen — data blijft in Europa", en: "Standard AVG/GDPR compliance — data stays in Europe" },
+      { nl: "Privacyvriendelijker dan een buitenlandse cloud", en: "More privacy-friendly than a foreign cloud" },
     ],
     pricing: [
       { model: "Mistral", nl: "€7 / 1.000 credits", en: "€7 / 1,000 credits" },
@@ -128,12 +103,12 @@ const MODELS = [
       { nl: "Dichtbij — lage latentie", en: "Close by — low latency" },
     ],
     cons: [
-      { nl: "Beperkter aanbod dan de VS", en: "Smaller offering than the US" },
+      { nl: "Beperkter aanbod dan China", en: "Smaller offering than China" },
       { nl: "Prijs middelhoog", en: "Mid-range price" },
     ],
     compare: [
-      { nl: "Middenweg met lagere privacy-risk dan de VS", en: "A middle path with lower privacy risk than the US" },
-      { nl: "Prijzen tussen VS en China in", en: "Pricing between the US and China" },
+      { nl: "Solide middenweg qua prijs en privacy", en: "A solid middle path on price and privacy" },
+      { nl: "Prijzen hoger dan China, lager dan de duurste opties", en: "Pricier than China, cheaper than the most expensive options" },
     ],
     pricing: [
       { model: "GPT/Claude (VK)", nl: "€10 / 1.000 credits", en: "€10 / 1,000 credits" },
@@ -169,9 +144,9 @@ const MODELS = [
   {
     flag: "🆓", kind: "local", nl: "Lokaal model", en: "Local model",
     price_nl: "Gratis — 0 Pear-Credits", price_en: "Free — 0 Pear Credits",
-    models: ["Hermes", "Llama 3 (lokaal)", "Mistral (lokaal)"],
-    uitleg_nl: "Lokaal MODEL is een AI die gratis lokaal draait — bijvoorbeeld via Hermes — zonder Pear-Credits. Geen cloudkosten, volledige privacy, op jouw apparaat.",
-    uitleg_en: "Local MODEL is an AI that runs for free locally — for example via Hermes — without Pear Credits. No cloud cost, full privacy, on your device.",
+    models: ["Llama 3 (lokaal)", "Mistral (lokaal)", "Qwen (lokaal)"],
+    uitleg_nl: "Lokaal MODEL is een gratis open-source-LLM die lokaal op jouw eigen apparaat draait — zonder Pear-Credits. Geen cloudkosten, volledige privacy, en je blijft eigenaar van de data.",
+    uitleg_en: "Local MODEL is a free open-source LLM that runs locally on your own device — without Pear Credits. No cloud cost, full privacy, and you stay owner of the data.",
     pros: [
       { nl: "Gratis per gebruik (0 Pear-Credits)", en: "Free per use (0 Pear Credits)" },
       { nl: "Geen data naar de cloud", en: "No data to the cloud" },
@@ -187,7 +162,7 @@ const MODELS = [
       { nl: "Combineert mooi met eigen lokaal hardware", en: "Pairs well with your own local hardware" },
     ],
     pricing: [
-      { model: "Elk lokaal model (bv. Hermes)", nl: "Gratis (alleen stroom)", en: "Free (power only)" },
+      { model: "Elke gratis lokale LLM", nl: "Gratis (alleen stroom)", en: "Free (power only)" },
     ],
   },
 ];
