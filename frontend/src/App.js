@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import axios from "axios";
 import "@/App.css";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import PearlyApp from "./pages/PearlyApp";
 import { LanguageProvider } from "@/i18n/LanguageContext";
 import { ThemeProvider } from "@/theme/ThemeContext";
 import { AuthProvider } from "@/auth/AuthContext";
@@ -185,19 +186,29 @@ function Shell() {
 }
 
 function App() {
+  // Op pearly.pearblue.nl draait de volledige Pearly-webapp (chat + RouteLLM/AVG).
+  const isPearly =
+    typeof window !== "undefined" &&
+    (window.location.hostname === "pearly.pearblue.nl" ||
+      new URLSearchParams(window.location.search).has("pearly"));
+
   return (
     <ThemeProvider>
-      <LanguageProvider>
-        <AuthProvider>
-          <PortalAuthProvider>
-            <BrowserRouter>
-              <ScrollToTop />
-              <Shell />
+      {isPearly ? (
+        <PearlyApp />
+      ) : (
+        <LanguageProvider>
+          <AuthProvider>
+            <PortalAuthProvider>
+              <BrowserRouter>
+                <ScrollToTop />
+                <Shell />
+              </BrowserRouter>
               <Toaster position="top-right" richColors />
-            </BrowserRouter>
-          </PortalAuthProvider>
-        </AuthProvider>
-      </LanguageProvider>
+            </PortalAuthProvider>
+          </AuthProvider>
+        </LanguageProvider>
+      )}
     </ThemeProvider>
   );
 }
