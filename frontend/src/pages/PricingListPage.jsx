@@ -308,9 +308,13 @@ export default function PricingListPage() {
         )}
 
         <div className="mt-14 text-xs text-muted-fg">
-          {lang === "en"
-            ? "Prices are in EUR, excl. VAT (21%). Prices may be adapted per project after intake — see the calculator disclaimer."
-            : "Prijzen zijn in EUR, excl. btw (21%). Prijzen kunnen na intake per project worden bijgesteld — zie de calculator-disclaimer."}
+          {VAT_ENABLED
+            ? (lang === "en"
+              ? "Prices are in EUR, excl. VAT (21%). Prices may be adapted per project after intake — see the calculator disclaimer."
+              : "Prijzen zijn in EUR, excl. btw (21%). Prijzen kunnen na intake per project worden bijgesteld — zie de calculator-disclaimer.")
+            : (lang === "en"
+              ? "Prices are in EUR, excl. VAT (no VAT is currently charged). Prices may be adapted per project after intake — see the calculator disclaimer."
+              : "Prijzen zijn in EUR, zonder btw (op dit moment geen btw-diensten). Prijzen kunnen na intake per project worden bijgesteld — zie de calculator-disclaimer.")}
         </div>
       </motion.div>
 
@@ -327,7 +331,8 @@ export default function PricingListPage() {
 
 const isRecurring = (u) => u === "per_maand" || u === "per_machine_maand";
 const isHourly = (u) => u === "per_uur";
-const VAT_RATE = 0.21;
+const VAT_RATE = 0.0; // = 0.0: BTW tijdelijk UIT (geen btw-diensten). Zet terug op 0.21 om btw weer mee te tellen.
+const VAT_ENABLED = VAT_RATE > 0;
 const CALC_STORAGE = "pb_calc_wishlist";
 
 const money = (n) => `€${(Math.round(n * 100) / 100).toLocaleString("nl-NL", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
@@ -399,9 +404,9 @@ function CalculatorModal({ catalog, onClose }) {
       wishlistText,
       "",
       `- ${lang === "en" ? "One-off" : "Eenmalig"}: ${money(totals.combined.oneOff)}`,
-      `- ${lang === "en" ? "VAT 21%" : "BTW 21%"}: ${money(totals.combined.btw)}`,
-      `- ${lang === "en" ? "Total incl. VAT" : "Totaal incl. btw"}: ${money(totals.combined.grandTotal)}`,
-      totals.combined.monthly ? `- ${lang === "en" ? "Monthly" : "Per maand"}: ${money(totals.combined.monthly)} (${money(totals.combined.monthlyTotal)} incl. btw)` : "",
+      VAT_ENABLED ? `- ${lang === "en" ? "VAT 21%" : "BTW 21%"}: ${money(totals.combined.btw)}` : "",
+      `- ${lang === "en" ? (VAT_ENABLED ? "Total incl. VAT" : "Total") : (VAT_ENABLED ? "Totaal incl. btw" : "Totaal")}: ${money(totals.combined.grandTotal)}`,
+      totals.combined.monthly ? `- ${lang === "en" ? "Monthly" : "Per maand"}: ${money(totals.combined.monthly)}${VAT_ENABLED ? ` (${money(totals.combined.monthlyTotal)} incl. btw)` : ""}` : "",
       totals.combined.hourly ? `- ${lang === "en" ? "Hourly" : "Uurlijks"}: ${money(totals.combined.hourly)}` : "",
       "",
       `${lang === "en" ? "Estimate URL: " : "Schatting URL: "}${window.location.origin}/prijslijst`,
@@ -606,20 +611,20 @@ function CalculatorModal({ catalog, onClose }) {
             <div className="rounded-lg border border-app bg-white/50 dark:bg-slate-900/50 p-1.5 sm:p-2.5" data-testid="pricing-calc-col-oneoff">
               <div className="text-[9px] sm:text-[10px] uppercase tracking-widest text-muted-fg mb-1">{lang === "en" ? "One-off" : "Eenmalig"}</div>
               <div className="flex justify-between gap-1"><span className="text-muted-fg hidden sm:inline">{lang === "en" ? "Subtotal" : "Subtotaal"}</span><span className="font-mono text-strong truncate" data-testid="pricing-calc-subtotal">{money(totals.combined.subtotal)}</span></div>
-              <div className="flex justify-between gap-1"><span className="text-muted-fg hidden sm:inline">{lang === "en" ? "VAT 21%" : "BTW 21%"}</span><span className="font-mono text-strong truncate" data-testid="pricing-calc-vat">{money(totals.combined.btw)}</span></div>
+              {VAT_ENABLED && <div className="flex justify-between gap-1"><span className="text-muted-fg hidden sm:inline">{lang === "en" ? "VAT 21%" : "BTW 21%"}</span><span className="font-mono text-strong truncate" data-testid="pricing-calc-vat">{money(totals.combined.btw)}</span></div>}
               <div className="flex justify-between border-t border-app/50 mt-1 pt-1 font-semibold gap-1"><span className="text-strong hidden sm:inline">{lang === "en" ? "Total" : "Totaal"}</span><span className="font-mono text-pear-600 truncate" data-testid="pricing-calc-total-inclvat">{money(totals.combined.grandTotal)}</span></div>
             </div>
             <div className="rounded-lg border border-app bg-white/50 dark:bg-slate-900/50 p-1.5 sm:p-2.5" data-testid="pricing-calc-col-monthly">
               <div className="text-[9px] sm:text-[10px] uppercase tracking-widest text-muted-fg mb-1">{lang === "en" ? "Monthly" : "Maandelijks"}</div>
               <div className="flex justify-between gap-1"><span className="text-muted-fg hidden sm:inline">{lang === "en" ? "Subtotal" : "Subtotaal"}</span><span className="font-mono text-strong truncate">{money(totals.combined.monthly)}</span></div>
-              <div className="flex justify-between gap-1"><span className="text-muted-fg hidden sm:inline">{lang === "en" ? "VAT 21%" : "BTW 21%"}</span><span className="font-mono text-strong truncate">{money(totals.combined.monthlyBtw)}</span></div>
+              {VAT_ENABLED && <div className="flex justify-between gap-1"><span className="text-muted-fg hidden sm:inline">{lang === "en" ? "VAT 21%" : "BTW 21%"}</span><span className="font-mono text-strong truncate">{money(totals.combined.monthlyBtw)}</span></div>}
               <div className="flex justify-between border-t border-app/50 mt-1 pt-1 font-semibold gap-1"><span className="text-strong hidden sm:inline">{lang === "en" ? "/mo" : "/m"}</span><span className="font-mono text-pear-600 truncate" data-testid="pricing-calc-monthly-total">{money(totals.combined.monthlyTotal)}</span></div>
             </div>
             <div className="rounded-lg border border-app bg-white/50 dark:bg-slate-900/50 p-1.5 sm:p-2.5" data-testid="pricing-calc-col-hourly">
               <div className="text-[9px] sm:text-[10px] uppercase tracking-widest text-muted-fg mb-1">{lang === "en" ? "Hourly" : "Uurlijks"}</div>
               <div className="flex justify-between gap-1"><span className="text-muted-fg hidden sm:inline">{lang === "en" ? "Subtotal" : "Subtotaal"}</span><span className="font-mono text-strong truncate">{money(totals.combined.hourly)}</span></div>
-              <div className="flex justify-between gap-1"><span className="text-muted-fg hidden sm:inline">{lang === "en" ? "VAT 21%" : "BTW 21%"}</span><span className="font-mono text-strong truncate">{money(totals.combined.hourly * VAT_RATE)}</span></div>
-              <div className="flex justify-between border-t border-app/50 mt-1 pt-1 font-semibold gap-1"><span className="text-strong hidden sm:inline">{lang === "en" ? "/hr" : "/uur"}</span><span className="font-mono text-pear-600 truncate" data-testid="pricing-calc-hourly-total">{money(totals.combined.hourly * (1 + VAT_RATE))}</span></div>
+              {VAT_ENABLED && <div className="flex justify-between gap-1"><span className="text-muted-fg hidden sm:inline">{lang === "en" ? "VAT 21%" : "BTW 21%"}</span><span className="font-mono text-strong truncate">{money(totals.combined.hourly * VAT_RATE)}</span></div>}
+              <div className="flex justify-between border-t border-app/50 mt-1 pt-1 font-semibold gap-1"><span className="text-strong hidden sm:inline">{lang === "en" ? "/hr" : "/uur"}</span><span className="font-mono text-pear-600 truncate" data-testid="pricing-calc-hourly-total">{money(totals.combined.hourly * (VAT_ENABLED ? 1 + VAT_RATE : 1))}</span></div>
             </div>
           </div>
           <p className="mt-1.5 sm:mt-2 text-[9px] sm:text-[10px] text-muted-fg leading-tight hidden sm:block">
