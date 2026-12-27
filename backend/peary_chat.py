@@ -70,6 +70,16 @@ _CMS_ROLES = {"admin", "super_admin", "beheerder", "analist", "moderator", "chat
 PEARY_RATE = int(os.environ.get("PEARY_RATE_PER_MIN", "10"))
 PEARY_RATE_WINDOW = 60.0
 
+# Per-unieke-bezoeker limiet op TEMPORAIRE website-edits (publieke demo-widget).
+# Een bezoeker mag max. VISITOR_EDIT_LIMIT verzoekjes om de stijl tijdelijk aan
+# te passen; daarna gaat Pearly in lees-modus: alleen nog advies + antwoorden
+# op vragen, en een verwijzing naar Pearly op de eigen website.
+VISITOR_EDIT_LIMIT = int(os.environ.get("PEARY_VISITOR_EDIT_LIMIT", "5"))
+READONLY_SUFFIX = """EXTRA — LEES-ONLY-MODUS (deze bezoeker heeft zijn gratis demo-wijzigingen opgebruikt):
+- Gebruik het "edit"-veld NOOIT meer; "edit" is altijd null (een veiligheidsnet verwijdert 'm anders alsnog).
+- Je mag gewoon ALLE vragen blijven beantwoorden en advies geven, precies zoals normaal (chat) — dat is gratis en onbeperkt.
+- Toont de bezoeker interesse in Pearly voor de EIGEN website: zeg dan dat hij Pearly via PearBlue eenvoudig op zijn eigen website kan laten zetten (floating AI-assistent voor zijn bezoekers) en nodig hem vriendelijk uit voor meer informatie of een offerte via PearBlue."""
+
 # Abuse-guard: het widget service-token zit in de publieke bundle, dus limiteren
 # we per IP. De credits-pot blijft daarmee beschermd tegen een spambericht-lawine.
 _RATECHECK: dict[str, deque] = defaultdict(deque)
@@ -147,6 +157,7 @@ class ChatIn(BaseModel):
     history: list[dict] | None = None
     thread_id: str | None = None   # optioneel: wijst de taak aan een widget-chat
     client_hint: str | None = None  # optioneel: client-naam (voor consistentie)
+    visitor_id: str | None = None   # optioneel: stabiele id per bezoeker/browser voor de demo-edit limiet
 
 
 async def _resolve_service_client(db, token: str):
@@ -523,8 +534,21 @@ def make_router(db, auth_dep=None):
         if balance < MIN_BALANCE:
             raise HTTPException(402, "Pear Credits zijn bijna op.")
 
+        # ---- Koplimiet: per unieke bezoeker max. VISITOR_EDIT_LIMIT tijdelijke website-edits ----
+        # De widget stuurt een stabiele bezoeker-id (localStorage). Zonder id vallen
+        # we terug op het IP, zodat de limiet niet te omzeilen is.
+        visitor_key = ((body.visitor_id or "").strip()[:64]) or f"ip:{client_ip}"
+        try:
+            vc = await db.peary_visitor_edits.find_one({"visitor_id": visitor_key})
+        except Exception:
+            vc = None
+        edits_used = (vc or {}).get("edits", 0)
+        readonly = edits_used >= VISITOR_EDIT_LIMIT
+
         history = (body.history or [])[:MAX_HISTORY]
         messages = [{"role": "system", "content": PUBLIC_PROMPT}]
+        if readonly:
+            messages.append({"role": "system", "content": READONLY_SUFFIX})
         for h in history:
             if h.get("role") in ("user", "assistant") and h.get("content"):
                 messages.append({"role": h["role"], "content": str(h["content"])[:2000]})
@@ -552,7 +576,8 @@ def make_router(db, auth_dep=None):
             is_free = False
         # Vangnet: vraagt de gebruiker om het LOGO te verbergen/verwijderen maar gaf
         # het model geen edit? Dan dwingen we hide_logo af (tijdelijke, veilige edit).
-        if is_free and not result.get("edit"):
+        # Niet in lees-modus: na de limiet nooit meer (af)dwingen.
+        if is_free and not readonly and not result.get("edit"):
             _q = body.message.lower()
             if re.search(r"\blogo\b", _q) and re.search(r"verberg|verwijder|wegha(al|kn)|weg\b|hide|remove|uit de header", _q):
                 result["edit"] = {"hide_logo": True}
@@ -575,6 +600,25 @@ def make_router(db, auth_dep=None):
             eur_cost = result["cost_usd"] * EUR_PER_USD
             charged = max(1, __import__("math").ceil(PEARY_MARGIN * eur_cost * 100))
             balance = await _credit_charge(db, client, -charged, "chat", PEARY_PUBLIC_MODEL)
+
+        # ---- Demo-edit-limiet afhandelen (per bezoeker) ----
+        if readonly:
+            if result.get("edit"):
+                result["edit"] = None  # safety-net: na de limiet nooit meer wijzigen
+            edits_left = 0
+        else:
+            edits_left = max(0, VISITOR_EDIT_LIMIT - edits_used)
+            if result.get("edit"):
+                try:
+                    await db.peary_visitor_edits.update_one(
+                        {"visitor_id": visitor_key},
+                        {"$inc": {"edits": 1}, "$setOnInsert": {"first_at": time.time()}},
+                        upsert=True,
+                    )
+                except Exception:
+                    pass
+                edits_left = max(0, edits_left - 1)
+
         escalated = result["escalated"]
 
         # Escalatie -> Discord-ticket (+ 90% creditering bij een betaald model)
@@ -593,6 +637,8 @@ def make_router(db, auth_dep=None):
             "escalated_posted": escalated_posted,
             "credits_used": charged,
             "credits_left": balance,
+            "edits_left": edits_left,
+            "edits_limit": VISITOR_EDIT_LIMIT,
         }
 
     return router

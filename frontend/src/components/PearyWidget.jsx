@@ -5,6 +5,20 @@ import { useLang } from "../i18n/LanguageContext";
 const API = process.env.REACT_APP_PEARY_BASE || "https://login.pearblue.nl/api";
 const TOKEN = process.env.REACT_APP_PEARY_SERVICE_TOKEN || "";
 const LS_KEY = "peary_session_v1";
+const LS_VISITOR = "pb_pearly_visitor";
+
+// Stabiele bezoeker-id (per browser) — de backend gebruikt 'm voor de max.-5
+// demo-edit-limiet (tijdelijke website-wijzigingen per unieke bezoeker).
+function getVisitorId() {
+  try {
+    let id = localStorage.getItem(LS_VISITOR);
+    if (!id) {
+      id = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : "v-" + Date.now() + "-" + Math.random().toString(36).slice(2, 10));
+      localStorage.setItem(LS_VISITOR, id);
+    }
+    return id;
+  } catch (_) { return ""; }
+}
 
 const GREETING = {
   nl: "Hoi! Ik ben **Pearly** 🍐 — de AI-assistent van PearBlue. Vraag me van alles over de website, hosting, domeinen of AI-diensten. Wil je een demo? Vraag me om **donker thema** of een **andere accentkleur** — dat pas ik direct (tijdelijk) toe!",
@@ -21,6 +35,7 @@ export default function PearyWidget() {
   const [credits, setCredits] = useState(null);
   const [error, setError] = useState("");
   const [activeEdit, setActiveEdit] = useState(null);
+  const [editsLeft, setEditsLeft] = useState(null);
   const bottomRef = useRef(null);
 
   // persist + load session (overleeft herladen)
@@ -102,12 +117,13 @@ export default function PearyWidget() {
         const res = await fetch(`${API}/peary/chat`, {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-pear-service-token": TOKEN },
-          body: JSON.stringify({ message: text, history }),
+          body: JSON.stringify({ message: text, history, visitor_id: getVisitorId() }),
           signal: ctrl.signal,
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
         if (typeof data.credits_left === "number") setCredits(data.credits_left);
+        if (typeof data.edits_left === "number") setEditsLeft(data.edits_left);
         if (data.edit) applyEdit(data.edit);
         setMsgs((m) => {
           const copy = m.slice();
@@ -191,6 +207,16 @@ export default function PearyWidget() {
               </span>
             )}
           </div>
+
+          {editsLeft === 0 && (
+            <div className="border-b border-emerald-700/40 bg-emerald-900/25 px-3 py-2 text-[11px] leading-snug text-emerald-50">
+              {en ? (
+                <>Free demo-edits used (5/5). I still answer questions &amp; give advice here. Want Pearly on <em>your</em> website? <a href="/contact" className="font-semibold underline">Ask PearBlue</a>.</>
+              ) : (
+                <>Gratis demo-wijzigingen opgebruikt (5/5). Ik beantwoord hier nog vragen &amp; geef advies. Pearly op <em>jouw</em> website? <a href="/contact" className="font-semibold underline">Vraag PearBlue</a>.</>
+              )}
+            </div>
+          )}
 
           <div className="flex-1 space-y-2.5 overflow-y-auto bg-muted px-3 py-3" style={{ maxHeight: 340 }}>
             {msgs.length === 0 && (
