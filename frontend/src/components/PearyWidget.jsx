@@ -112,7 +112,9 @@ export default function PearyWidget() {
         .slice(-12)
         .map((m) => ({ role: m.role, content: m.content }));
       const ctrl = new AbortController();
-      const to = setTimeout(() => ctrl.abort(), 60000);
+      // Backend (gratis-modellenketen + fallback) is variabel traag (10s-60s+):
+      // ruim de tijd geven en nooit een rauwe browser-fout tonen.
+      const to = setTimeout(() => ctrl.abort(), 150000);
       try {
         const res = await fetch(`${API}/peary/chat`, {
           method: "POST",
@@ -141,7 +143,11 @@ export default function PearyWidget() {
       }
     } catch (e) {
       setMsgs((m) => m.slice(0, -1)); // typende bubbel weg
-      setError(e.message || "Er ging iets mis.");
+      setError(
+        e && e.name === "AbortError"
+          ? (en ? "Pearly is still thinking — free models can be a bit slow right now. Give it a moment and try again." : "Pearly denkt nog na — de gratis modellen kunnen soms even duren. Probeer het over een moment opnieuw.")
+          : (e.message || "Er ging iets mis.")
+      );
     } finally {
       setBusy(false);
     }
