@@ -46,6 +46,11 @@ PEARY_FREE_MODELS = [m.strip() for m in
                      if m.strip()] or _FREE_DEFAULT
 if os.environ.get("PEARY_PUBLIC_MODEL") and PEARY_PUBLIC_MODEL not in PEARY_FREE_MODELS:
     PEARY_FREE_MODELS.insert(0, PEARY_PUBLIC_MODEL)
+# Gratis modellen mogen nooit lang laten wachten: korte per-model-run met
+# kleinere max_tokens, zodat de keten snel doorschakelt (bezoeker proeft gratis,
+# maar wacht geen minuten). Betaalde/geforceerde modellen houden de volle tijd.
+FREE_MAX_TOKENS = int(os.environ.get("PEARY_FREE_MAX_TOKENS", "450"))
+FREE_MODEL_TIMEOUT = float(os.environ.get("PEARY_FREE_MODEL_TIMEOUT_S", "35"))
 # Model-forcing via de app: frontend stuurt een modelkey (x-pearly-route).
 # Alleen geverifieerde OpenRouter-slugs; EU-modellen staan bovenaan (AVG).
 PEARLY_MODEL_SLUGS = {
@@ -195,17 +200,18 @@ async def _ensure_sz_client(db):
     )
 
 
-async def _call_peary(messages: list[dict], model: str | None = None) -> dict:
+async def _call_peary(messages: list[dict], model: str | None = None,
+                      max_tokens: int = 900, timeout_sec: float = 120.0) -> dict:
     use_model = model or PEARY_MODEL
     payload = {
         "model": use_model,
         "messages": messages,
         "temperature": 0.3,
-        "max_tokens": 900,
+        "max_tokens": max_tokens,
         "response_format": {"type": "json_object"},
     }
     try:
-        async with httpx.AsyncClient(timeout=120) as c:
+        async with httpx.AsyncClient(timeout=timeout_sec) as c:
             r = await c.post(
                 "https://openrouter.ai/api/v1/chat/completions",
                 headers={"Authorization": f"Bearer {OCR_KEY}", "Content-Type": "application/json"},
@@ -299,10 +305,11 @@ async def _call_peary(messages: list[dict], model: str | None = None) -> dict:
 
 
 async def _call_peary_free(messages: list[dict]) -> tuple[dict, str]:
-    """Probeer gratis modellen één voor één tot er één een bruikbaar antwoord geeft."""
+    """Probeer gratis modellen één voor één tot er één een bruikbaar antwoord geeft.
+    Korte per-model-timeout + kleinere max_tokens, zodat gasten snel antwoord krijgen."""
     last_err = ""
     for m in PEARY_FREE_MODELS:
-        r = await _call_peary(messages, model=m)
+        r = await _call_peary(messages, model=m, max_tokens=FREE_MAX_TOKENS, timeout_sec=FREE_MODEL_TIMEOUT)
         if r.get("ok"):
             return r, m
         last_err = r.get("reason", "") or last_err

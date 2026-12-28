@@ -32,7 +32,6 @@ export default function PearyWidget() {
   const [msgs, setMsgs] = useState([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const [credits, setCredits] = useState(null);
   const [error, setError] = useState("");
   const [activeEdit, setActiveEdit] = useState(null);
   const [editsLeft, setEditsLeft] = useState(null);
@@ -49,15 +48,6 @@ export default function PearyWidget() {
     try { localStorage.setItem(LS_KEY, JSON.stringify(msgs)); } catch (_) {}
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [msgs]);
-
-  // credits-stand ophalen
-  useEffect(() => {
-    if (!TOKEN) return;
-    fetch(`${API}/ai/credits`, { headers: { "x-pear-service-token": TOKEN } })
-      .then((r) => r.json())
-      .then((d) => { if (typeof d.balance === "number") setCredits(d.balance); })
-      .catch(() => {});
-  }, []);
 
   // --- tijdelijke stylingswijziging (alleen in de huidige sessie; verloren bij verversen) ---
   const applyEdit = (edit) => {
@@ -124,7 +114,6 @@ export default function PearyWidget() {
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
-        if (typeof data.credits_left === "number") setCredits(data.credits_left);
         if (typeof data.edits_left === "number") setEditsLeft(data.edits_left);
         if (data.edit) applyEdit(data.edit);
         setMsgs((m) => {
@@ -207,11 +196,6 @@ export default function PearyWidget() {
                 {en ? "PearBlue AI, powered by Pear Credits" : "PearBlue AI, aangedreven door Pear Credits"}
               </p>
             </div>
-            {typeof credits === "number" && (
-              <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-medium">
-                {credits} {en ? "cr" : "cr"}
-              </span>
-            )}
           </div>
 
           {editsLeft === 0 && (
