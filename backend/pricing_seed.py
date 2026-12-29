@@ -123,6 +123,40 @@ PRICING_SEED = [
      "unit": "per_uur", "min_price": 80, "max_price": 80, "order": 60},
 
     # =========================================================================
+    # SEO & Marketing — per-stap backlink/groeipakketten (los tab in de prijslijst)
+    # =========================================================================
+    {"service": "seo", "cat": "seo_pakketten", "nl": "Pakket 1 — Profielen & ondernemersgidsen (KvK, Dichtbij, …)",
+     "en": "Package 1 — Profiles & business directories (KvK, Dichtbij, …)", "unit": "eenmalig",
+     "min_price": 50, "max_price": 50, "order": 10,
+     "note_nl": "Per stap 1 pakket · bestaat uit: bedrijfsprofielen gelijktrekken + gratis NL-gidsen vermelden met backlink",
+     "note_en": "One package per step · equalize business profiles + list in free NL directories with a backlink"},
+    {"service": "seo", "cat": "seo_pakketten", "nl": "Pakket 2 — Lokale media & gemeente/regio-vermeldingen",
+     "en": "Package 2 — Local press & municipality/region listings", "unit": "eenmalig",
+     "min_price": 50, "max_price": 50, "order": 20,
+     "note_nl": "Redactie-bericht versturen naar lokale nieuws-sites + gemeente/Eemsdelta-verwijzing met website-link",
+     "note_en": "Send a press note to local news sites + municipality/region mention with website link"},
+    {"service": "seo", "cat": "seo_pakketten", "nl": "Pakket 3 — Kruisverwijzingen buurtzaken",
+     "en": "Package 3 — Cross-links with neighbourhood businesses", "unit": "eenmalig",
+     "min_price": 50, "max_price": 50, "order": 30,
+     "note_nl": "3–5 buurtzaken benaderen en elkaars website-link op de sites plaatsen",
+     "note_en": "Reach out to 3–5 neighbourhood businesses and swap website links"},
+    {"service": "seo", "cat": "seo_pakketten", "nl": "Pakket 4 — Google Reviews-strategie",
+     "en": "Package 4 — Google Reviews strategy", "unit": "eenmalig",
+     "min_price": 50, "max_price": 50, "order": 40,
+     "note_nl": "QR/bord in de winkel + review-vraag-sms/WhatsApp-sjabloon, mik op 10+ reviews",
+     "note_en": "In-shop QR/banner + review-request sms/WhatsApp template, aim for 10+ reviews"},
+    {"service": "seo", "cat": "seo_pakketten", "nl": "Pakket 5 — SEO-meting & opvolging",
+     "en": "Package 5 — SEO measurement & follow-up", "unit": "eenmalig",
+     "min_price": 50, "max_price": 50, "order": 50,
+     "note_nl": "Na 2–4 weken: backlink-controle + Seobility-hercheck + groeidashboard",
+     "note_en": "After 2–4 weeks: backlink check + Seobility re-scan + growth dashboard"},
+    {"service": "seo", "cat": "seo_pakketten", "nl": "Pakket 6 — Maandelijkse SEO-groei (per maand)",
+     "en": "Package 6 — Monthly SEO growth (per month)", "unit": "per_maand",
+     "min_price": 50, "max_price": 50, "order": 60,
+     "note_nl": "Elke maand 1 nieuwe vermelding of nieuws-link toevoegen om de score gezond te houden",
+     "note_en": "Add 1 new listing or press link each month to keep the score healthy"},
+
+    # =========================================================================
     # ICT — from ict_diensten_prijzen_v8.xlsx
     # =========================================================================
     # Backup
@@ -325,4 +359,6 @@ PRICING_CATEGORIES = [
      "en": "Cybersecurity — services & onboarding", "order": 30},
     # AI
     {"key": "ai_agents", "service": "ai", "nl": "AI & Automatisering", "en": "AI & Automation", "order": 10},
+    # SEO & Marketing
+    {"key": "seo_pakketten", "service": "seo", "nl": "SEO & Backlink-pakketten", "en": "SEO & Backlink packages", "order": 10},
 ]

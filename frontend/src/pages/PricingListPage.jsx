@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Calculator, Globe, Server, ShieldCheck, ArrowRight, Info, Save, Share2, X, Check, Cloud, HardDrive, Mail, Layers, BadgePercent, ArrowUpRight, Bot } from "lucide-react";
+import { Calculator, Globe, Server, ShieldCheck, ArrowRight, Info, Save, Share2, X, Check, Cloud, HardDrive, Mail, Layers, BadgePercent, ArrowUpRight, Bot, TrendingUp } from "lucide-react";
 import { toast } from "sonner";
 import { useLang } from "../i18n/LanguageContext";
 import { usePageSeo } from "../hooks/usePageSeo";
@@ -9,7 +9,7 @@ import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 import { FALLBACK_CATEGORIES, loadPricingCatalog, priceLabel, smartAverage, effectiveUnitPrice, volumeDiscountFor, SERVICES } from "../data/pricing";
 import { FeedbackWidget } from "../components/FeedbackWidget";
 
-const SERVICE_ICON = { web: Globe, ict: Server, cyber: ShieldCheck, ai: Bot };
+const SERVICE_ICON = { web: Globe, ict: Server, cyber: ShieldCheck, ai: Bot, seo: TrendingUp };
 
 const H1 = ({ children }) => <h1 className="font-heading text-4xl sm:text-5xl font-medium text-strong mb-4">{children}</h1>;
 const H2 = ({ children }) => <h2 className="font-heading text-2xl sm:text-3xl font-semibold text-strong mt-12 mb-4">{children}</h2>;
@@ -356,7 +356,7 @@ function CalculatorModal({ catalog, onClose }) {
   const itemsByCat = (catKey) => PRICING.filter((it) => it.cat === catKey);
 
   const totals = useMemo(() => {
-    const buckets = { web: { oneOff: 0, monthly: 0, hourly: 0 }, ict: { oneOff: 0, monthly: 0, hourly: 0 }, cyber: { oneOff: 0, monthly: 0, hourly: 0 }, ai: { oneOff: 0, monthly: 0, hourly: 0 } };
+    const buckets = { web: { oneOff: 0, monthly: 0, hourly: 0 }, ict: { oneOff: 0, monthly: 0, hourly: 0 }, cyber: { oneOff: 0, monthly: 0, hourly: 0 }, ai: { oneOff: 0, monthly: 0, hourly: 0 }, seo: { oneOff: 0, monthly: 0, hourly: 0 } };
     const byCat = {}; // { catKey: { oneOff, monthly, hourly } }
     const chosen = []; // { id, label, qty, unit, price, cat }
     for (const item of PRICING) {
