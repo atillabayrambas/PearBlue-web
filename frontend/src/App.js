@@ -22,6 +22,7 @@ import Services from "@/pages/Services";
 import Projects from "@/pages/Projects";
 import Contact from "@/pages/Contact";
 import KnowledgeBase from "@/pages/KnowledgeBase";
+import KnowledgeBaseArticle from "@/pages/KnowledgeBaseArticle";
 import Portal from "@/pages/Portal";
 import PortalProfile from "@/pages/PortalProfile";
 import ZohoCallback from "@/pages/ZohoCallback";
@@ -153,6 +154,8 @@ function Shell() {
           <Route path="/contact" element={<Contact />} />
           <Route path="/kennisbank" element={<KnowledgeBase />} />
           <Route path="/knowledge-base" element={<KnowledgeBase />} />
+          <Route path="/kennisbank/:id" element={<KnowledgeBaseArticle />} />
+          <Route path="/knowledge-base/:id" element={<KnowledgeBaseArticle />} />
           <Route path="/portal" element={<Portal />} />
           <Route path="/portal/profile" element={<PortalProfile />} />
           <Route path="/portal/profiel" element={<PortalProfile />} />
