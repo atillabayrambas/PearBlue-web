@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Link } from "react-router-dom";
 import axios from "axios";
 import { motion } from "framer-motion";
 import { Mail, Phone, MapPin, Clock, Send, CheckCircle2 } from "lucide-react";
@@ -65,6 +66,17 @@ export default function Contact() {
                 <p>ICT- en mediavormgeving.</p>
                 <p>KVK-nummer: <span className="font-mono">87201607</span></p>
                 <p>Vestigingsnummer: <span className="font-mono">000053124294</span></p>
+              </div>
+              <div className="rounded-2xl border border-pear-200 bg-pear-50/60 dark:bg-pear-500/5 p-5" data-testid="contact-kb">
+                <p className="flex items-center gap-2 font-semibold text-strong text-sm">📚 {lang === "en" ? "Knowledge base" : "Kennisbank"}</p>
+                <p className="text-xs text-muted-fg mt-1.5 leading-relaxed">
+                  {lang === "en"
+                    ? "Practical step-by-step guides — learn how to approach things, e.g. getting found via backlinks."
+                    : "Praktische stappenplannen — leer hoe je dingen aanpakt, o.a. vindbaar worden via backlinks."}
+                </p>
+                <Link to="/kennisbank" className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-pear-600 hover:underline">
+                  {lang === "en" ? "Open the knowledge base" : "Open de kennisbank"} →
+                </Link>
               </div>
             </div>
           </div>
