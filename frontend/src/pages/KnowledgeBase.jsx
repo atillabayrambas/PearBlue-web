@@ -161,7 +161,7 @@ export default function KnowledgeBase() {
 
   const toggleDone = (k) => setDone((p) => ({ ...p, [k]: !p[k] }));
   const cur = STEPS.find((s) => s.key === active);
-  const Icon = cur.icon;
+  const Icon = cur ? cur.icon : null;
   const doneCount = STEPS.filter((s) => done[s.key]).length;
 
   return (
