@@ -79,7 +79,7 @@ export const Navbar = () => {
   return (
     <header className="glass-nav sticky top-0 z-50" data-testid="site-navbar">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 h-20 flex items-center justify-between gap-3 sm:gap-6">
-        <Logo size={44} className="shrink-0" />
+        <Logo size={44} className="shrink-0" showSwitch />
 
         <nav className="hidden lg:flex items-center gap-8">
           {links.map((l) => (
