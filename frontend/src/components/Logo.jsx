@@ -3,8 +3,9 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTheme } from "../theme/ThemeContext";
 
 // Two new logos: light theme (dark text) and dark theme (white text). Blue pear stays original.
-const LOGO_LIGHT = "https://customer-assets-gfyr7b9c.emergentagent.net/job_sheet-converter-68/artifacts/q9h768hj_PearBlue%20logo-03.webp"; // dark text — for light theme
-const LOGO_DARK = "https://customer-assets-gfyr7b9c.emergentagent.net/job_sheet-converter-68/artifacts/0iemi3i5_PearBlue%20logo-04.webp"; // white/light text — for dark theme
+// TIJDELIJKE LOGO-PREVIEW: nieuw logo (peer+wordmark). Terugzetten = deze 2 regels terug naar de oorspronkelijke emergentagent-webp-URL's.
+const LOGO_LIGHT = "/images/logo-preview.png"; // TEMP
+const LOGO_DARK = "/images/logo-preview.png"; // TEMP
 const LOGO_ICON_ONLY = "https://customer-assets-gfyr7b9c.emergentagent.net/job_sheet-converter-68/artifacts/djwgz9jk_PearBlue%20logo-10.webp"; // pear-only, no text
 
 export const Logo = ({ size = 40, showText = true, iconOnly = false, className = "" }) => {
