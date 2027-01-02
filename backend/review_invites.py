@@ -12,6 +12,7 @@ from urllib.parse import quote_plus
 
 import httpx
 from cryptography.fernet import Fernet
+from _mail_signatures import SIG_PEARLY
 
 logger = logging.getLogger(__name__)
 
@@ -154,6 +155,7 @@ def _bilingual_invite_html(project_name: str, review_url: str) -> str:
     <p style="font-size:12px; color:#94a3b8; text-align:center; margin-top:28px;">
       PearBlue — jouw complete digitale partner · info@pearblue.nl
     </p>
+    {SIG_PEARLY}
   </div>
 </div>"""
 

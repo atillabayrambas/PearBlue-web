@@ -38,6 +38,7 @@ from hero_uploads import make_router as make_hero_uploads_router
 from ai_provider import make_router as make_ai_provider_router
 from peary_chat import make_router as make_peary_router
 from cryptography.fernet import Fernet, InvalidToken
+from _mail_signatures import _LOGO_B64, SIG_ATILLA, SIG_PEARLY
 
 # Single source of truth for the running app version. Displayed in footer, CMS
 # sidebar, changelog and the maintenance/coming-soon page. Bump on release.
@@ -1091,6 +1092,7 @@ def _reg_approved_html(r: PortalRegistration) -> str:
         {f'<p style="background:#F0FBFF; padding:12px; border-radius:8px;"><em>Opmerking van onze kant:</em><br/>{r.admin_note}</p>' if r.admin_note else ''}
         <p>Vragen? Mail ons op <a href="mailto:info@pearblue.nl">info@pearblue.nl</a>.</p>
       </div>
+      {SIG_ATILLA}
     </div>
     """
 
@@ -1107,6 +1109,7 @@ def _reg_rejected_html(r: PortalRegistration) -> str:
         {f'<p style="background:#FEF2F2; padding:12px; border-radius:8px;"><em>Toelichting:</em><br/>{r.admin_note}</p>' if r.admin_note else ''}
         <p>Neem contact op via <a href="mailto:info@pearblue.nl">info@pearblue.nl</a> als je vragen hebt.</p>
       </div>
+      {SIG_ATILLA}
     </div>
     """
 
@@ -1116,6 +1119,7 @@ async def _send_email(to_email: str, subject: str, html: str, reply_to: Optional
         logger.info("RESEND not configured — skipping email.")
         return False
     params = {"from": SENDER_EMAIL, "to": [to_email], "subject": subject, "html": html}
+    params["attachments"] = [{"filename": "pearblue-logo.png", "content": _LOGO_B64, "type": "image/png"}]
     if reply_to:
         params["reply_to"] = reply_to
     try:
@@ -1802,7 +1806,7 @@ async def reply_contact_message(msg_id: str, payload: ReplyPayload, current=Depe
             f"<div style='white-space:pre-wrap;line-height:1.55;'>{_html.escape(payload.body).replace(chr(10), '<br/>')}</div>"
             "<hr style='margin:24px 0;border:none;border-top:1px solid #eee;'/>"
             f"<p style='font-size:12px;color:#666;'>Beantwoord dit e-mailbericht om verder te reageren.<br/>Referentie: #{tkt_ref}</p>"
-            "</div></div>"
+            f"</div>{SIG_ATILLA}</div>"
         )
         ok = await _send_email(doc["email"], subject, html_body, reply_to=SENDER_EMAIL)
         reply["email_sent"] = bool(ok)
@@ -2951,7 +2955,7 @@ async def send_password_reset(email: str, current=Depends(require_admin)):
         await _send_email(
             to=[email_l],
             subject="Reset je PearBlue wachtwoord",
-            html=f"<p>Klik hier om je wachtwoord opnieuw in te stellen (verloopt binnen 1 uur):</p><p><a href=\"{reset_url}\">{reset_url}</a></p>",
+            html=f"<p>Klik hier om je wachtwoord opnieuw in te stellen (verloopt binnen 1 uur):</p><p><a href=\"{reset_url}\">{reset_url}</a></p>{SIG_PEARLY}",
         )
     except Exception as e:
         logger.warning(f"Reset mail failed: {e}")
@@ -3024,6 +3028,7 @@ async def admin_change_password(email: str, payload: AdminChangePassword, curren
                     f"<p>Je PearBlue wachtwoord is zojuist gewijzigd door {current.get('email')}. "
                     f"Log opnieuw in met je nieuwe wachtwoord.</p>"
                     f"<p>Herken je deze actie niet? Neem direct contact op via <a href=\"mailto:info@pearblue.nl\">info@pearblue.nl</a>.</p>"
+                    f"{SIG_PEARLY}"
                 ),
             )
         except Exception as e:
@@ -3077,7 +3082,8 @@ async def notify_user_updated(email: str, current=Depends(require_admin)):
                     "<p>Beste,</p>"
                     "<p>Je accountgegevens (naam, adres of bedrijfsinformatie) zijn zojuist bijgewerkt door PearBlue. "
                     "Log in op je portaal om je bijgewerkte gegevens te bekijken.</p>"
-                    "<p>Herken je deze wijziging niet? Neem contact op via <a href=\"mailto:info@pearblue.nl\">info@pearblue.nl</a>.</p>"
+                    f"<p>Herken je deze wijziging niet? Neem contact op via <a href=\"mailto:info@pearblue.nl\">info@pearblue.nl</a>.</p>"
+                    f"{SIG_PEARLY}"
                 ),
             )
         except Exception as e:
