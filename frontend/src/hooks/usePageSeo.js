@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 
 const SITE = "https://sheet-converter-68.preview.emergentagent.com";
-const DEFAULT_OG_IMAGE = "https://customer-assets-gfyr7b9c.emergentagent.net/job_sheet-converter-68/artifacts/0iemi3i5_PearBlue%20logo-04.webp";
+const DEFAULT_OG_IMAGE = "https://www.pearblue.nl/images/logo-preview.png"; // nieuw PearBlue-logo
 
 const setMeta = (attr, name, content) => {
   if (!content) return;

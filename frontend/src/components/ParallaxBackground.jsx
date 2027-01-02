@@ -7,7 +7,7 @@ import React, { useEffect, useRef } from "react";
  * - Gentle scroll drift creates parallax without motion sickness.
  * - Auto-hides on /admin routes.
  */
-const LOGO_URL = "https://customer-assets-gfyr7b9c.emergentagent.net/job_sheet-converter-68/artifacts/4u2log8q_PearBlue%20logo-10.webp";
+const LOGO_URL = "/images/logo-pear.png"; // nieuwe pear-icoon (watermark)
 
 export const ParallaxBackground = () => {
   const ref = useRef(null);

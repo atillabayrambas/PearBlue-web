@@ -4,7 +4,7 @@ import React from "react";
 import { Avatar } from "../Avatar";
 
 export const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
-export const PEARBLUE_LOGO = "https://customer-assets-gfyr7b9c.emergentagent.net/job_sheet-converter-68/artifacts/djwgz9jk_PearBlue%20logo-10.webp";
+export const PEARBLUE_LOGO = "/images/logo-pear.png"; // nieuwe pear-icoon (admin)
 
 // Helper to read auth token straight from localStorage (used inside effects
 // that fire before `useAuth` context is available).

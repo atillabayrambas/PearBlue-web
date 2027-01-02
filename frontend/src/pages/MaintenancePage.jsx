@@ -20,7 +20,7 @@ const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 // override with a custom URL from the CMS.
 // -----------------------------------------------------------------------------
 
-const LOGO_URL = "https://customer-assets-gfyr7b9c.emergentagent.net/job_sheet-converter-68/artifacts/djwgz9jk_PearBlue%20logo-10.webp";
+const LOGO_URL = "/images/logo-pear.png"; // nieuwe pear-icoon (uit het nieuwe PearBlue-logo)
 
 const BOKEH_BACKGROUNDS = [
   "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=2400&q=60", // starry night mountains
